@@ -40,7 +40,7 @@ pod install --repo-update
 import MapsNativeSDK
 ```
 и сделайте вызов
-```
+```swift
 MapsSDKConfigurator.setup(apiKey: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
 ```
 указав API_KEY, полученный согласно [[инструкции|https://github.com/maps-mailru/vk-maps-distribution/wiki/VK-Maps-SDK-(iOS)#1-получение-доступа]], где `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` пример того как может выглядеть ваш ключ (**не является реальным ключем доступа**).
@@ -52,7 +52,7 @@ MapsSDKConfigurator.setup(apiKey: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b9
 2. **Необязательно**.
 Существует возможность получения отладочной информации от ядра SDK.
 Для этого импортируйте модули **CoreBridge** и **CoreSwiftBridge**:
-```
+```swift
 import CoreSwiftBridge
 import CoreBridge
 ```
@@ -83,11 +83,11 @@ final class MapsSDKLoggerDelegate: CoreNativeLoggerDelegate {
 Выше приведен пример синглтона для простоты понимания.\
 И перед вызовом метода конфигурирования SDK `MapsSDKConfigurator.setup(apiKey:)`\
 Добавьте вызов установки делегата для системы логирования SDK:
-```
+```swift
 CoreNativeLogger.default.delegate = MapsSDKLoggerDelegate.shared
 ```
 после чего настройте желаемый уровень сообщений, используя метод `setLevel(level:)`
-```
+```swift
 CoreNativeLogger.default.setLevel(level: .warning)
 ```
 
