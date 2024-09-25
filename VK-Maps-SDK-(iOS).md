@@ -23,7 +23,7 @@ git@github.com:maps-mailru/vk-maps-distribution.git
 pod 'VKMapsSDK'
 ```
 после чего выполните команду
-```
+```bash
 pod install --repo-update
 ```
 для установки зависимостей, по окончанию работы которой откройте свой **.xcworkspace** файл для продолжения работы.
