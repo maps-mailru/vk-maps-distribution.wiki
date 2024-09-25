@@ -685,3 +685,88 @@ public enum CameraMovingPhase : Int, Sendable {
 `finished` - цепочка анимаций завершилась. \
 **ВАЖНО**: если вы перемещаете камеру кодом без указания параметров анимации или задаете нулевую длительность анимации, то ядро SDK отправит только одно событие `cameraDidMove`, в котором `phase` всегда будет в состоянии `.ended`
 
+# 8. Настройка UI элементов карты
+### 1. Компас
+
+<img width="302" alt="image" src="https://github.com/user-attachments/assets/cdd895bf-1bd0-4c1d-99c6-d64b84266d71">
+
+
+Управление отображением компаса:
+```
+mapView.showsCompass = true // включить
+mapView.showsCompass = false // выключить
+```
+По умолчанию компас включен.
+
+Нажатие на компас разворачивает карту в положение север сверху.
+
+### 2. Кнопки зума
+
+<img width="301" alt="image" src="https://github.com/user-attachments/assets/a72ce339-a117-49b3-97a8-8180abe303d1">
+
+Управление отображением:
+```
+mapView.showsZoomButtons = true // включить
+mapView.showsZoomButtons = false // выключить
+```
+
+По умолчанию кнопки отображаются.
+
+### 3. Кнопка текущей позиции
+
+<img width="300" alt="image" src="https://github.com/user-attachments/assets/ff540b34-4707-4aa8-95c9-157c0e8539ad">
+
+Управление отображением:
+```
+mapView.isCurrentLocationButtonVisible = true // включить
+mapView.isCurrentLocationButtonVisible = false // выключить
+```
+По умолчанию кнопка отображается.
+
+**ВАЖНО**: в SDK предусмотрен публичный метод, который вызывает эта кнопка. Как следствие, вы можете нарисовать абсолютно любую кнопку и использовать вызов
+```
+mapView.onTapCurrentLocationButton()
+```
+который будет запускать штатную цепочку событий
+
+### 4. Полоска зума
+
+<img width="301" alt="image" src="https://github.com/user-attachments/assets/25efc0aa-c19e-4630-b336-ad9ef35d701c">
+
+На данной иллюстрации ее контур специально выделен красным для понимания где она и какого размера. В реальности она невидима.
+
+Управление включением:
+```
+mapView.isZoomScrollAreaEnabled = true // включить
+mapView.isZoomScrollAreaEnabled = false // выключить
+```
+По умолчанию выключена
+
+Действия - слайд вверх  - уменьшение зума, слайд вниз - увеличение зума.
+
+### 5. Логотип
+
+<img width="302" alt="image" src="https://github.com/user-attachments/assets/40cd5a06-25a0-4974-87ff-48eced2ca712"><img width="301" alt="image" src="https://github.com/user-attachments/assets/79a85174-dc90-4eca-9aaa-b45fdd63e584">
+<img width="302" alt="image" src="https://github.com/user-attachments/assets/4d9df2ff-0e3f-41cd-9574-0f1868b5a566"><img width="302" alt="image" src="https://github.com/user-attachments/assets/82ba160c-3617-44c9-a870-d06d4a8075ea">
+
+Для логотипа доступны несколько настроек:
+```
+mapView.logoAlignment = .bottomRight // правый нижний угол, по умолчанию
+mapView.logoAlignment = .bottomLeft // левый нижний угол
+mapView.logoAlignment = .topLeft // верхний левый угол
+mapView.logoAlignment = .topRight // верхний правый угол
+```
+
+Логотип может игнорировать `safeArea` (по умолчанию учитывает)
+```
+mapView.logoIgnoresSafeArea = true // игнорировать
+mapView.logoIgnoresSafeArea = false // учитывать, по умолчанию
+```
+
+Логотипу можно добавить дополнительные отступы от краев экрана
+```
+mapView.logoInsets = MapEdgeInsets(top: 10, left: 20, bottom: 30, right: 40)
+```
+
+**ВАЖНО**: при использовании карты вы не должны перекрывать логотип собственными UI элементами, когда карта занимает больше 70% экрана. 
+
