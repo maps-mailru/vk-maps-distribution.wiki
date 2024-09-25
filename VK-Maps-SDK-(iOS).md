@@ -906,4 +906,365 @@ Task {
 }
 ```
 
-Также доступны методы и свойства установки и запроса текущих значений по повороту, наклону и зуму.
+**Также доступны методы и свойства установки и запроса текущих значений по повороту, наклону и зуму.**
+
+### 2. Получение текущего угла поворота камеры:
+```swift
+/// Get current camera bearing in degrees, measured in degrees clockwise from north.
+///
+/// A positive degrees value indicates that the camera is rotated clockwise relative to the north direction
+/// (or in other words, the Map under the camera is rotated counterclockwise). If the value is negative, reverse logic is
+/// used.
+///
+/// The Map always send actual bearing to `MapViewDelegate.mapView(_:didReceiveEvent:)` method in `MapView.cameraDidMove`
+/// case.
+ 
+@MainActor final public var bearing: Double { get }
+```
+_bearing_ (`Double`) - текущий угол поворота в градусах.
+
+### 3. Установка угла поворота камеры:
+```swift
+/// Set camera bearing in degrees.
+///
+/// - Parameter  degrees:  value of new bearing in degrees.
+/// Positive degrees value rotate the Map under the camera counterclockwise, negative angles rotate it clockwise.
+/// - Parameter  animationDuration: duration of the camera moving animation.
+/// Default value of `animationDuration` is `0.1` second. To disable
+/// animation pass `0` value.
+/// - Parameter  reason: reason of camera moving
+/// You can pass any value for custom reason of camera moving into `reason` argument and read it in
+/// `MapViewDelegate.mapView(_:didReceiveEvent:)` method.
+/// If you pass any value, reason will be set to `CameraMovingReason.custom(reason: *your_instance*)`.
+/// If you not pass any value, reason will be set to `CameraMovingReason.code`.
+///
+@MainActor @inlinable final public func setBearing(degrees: Double, animationDuration: TimeInterval = 0.1, reason: Any? = nil)
+```
+Где: 
+* _degress_ (`Double`) - значение угла в градусах.
+* _animationDuration_ (`TimeInterval`) - длительность анимации в секундах, значение 0 - без анимации
+* _reason_ (`Any?`) - возможность указать свою собственную причину изменения угла для обработки в методе \
+`func mapView (_: MapView , didReceiveEvent event: MapEvent)` делегата `MapViewDelegate` на событиe `cameraDidMove`. \
+По умолчанию используется `.code`
+
+### 4. Получение угла наклона камеры в проекции 2.5D
+```swift
+/// Get current camera angle of pitch
+///
+/// The Map always send actual pitch to `MapViewDelegate.mapView(_:didReceiveEvent:)` method in `MapView.cameraDidMove` case.
+@MainActor final public var pitch: Double { get }
+```
+_pitch_ (`Double`) - текущий угол наклона камеры в градусах
+
+### 5. Установка угла наклона камеры в проекции 2.5D
+```swift
+/// Set camera angle of pitch in degrees
+///
+/// - Parameter degrees: Value of new angle in degrees.
+/// Zero angle is equivalent to looking from above, perpendicular to the ground plane.
+/// - Parameter animationDuration: Duration of the camera moving animation
+/// Default value of `animationDuration` is `0.1` second. To disable animation
+/// pass `0` value.
+/// - Parameter reason: Reason of camera moving.
+/// You can pass any value for custom reason of camera moving into `reason` argument and read it in
+/// `MapViewDelegate.mapView(_:didReceiveEvent:)` method.
+/// If you pass any value, reason will be set to `CameraMovingReason.custom(reason: *your_instance*)`.
+/// If you not pass any value, reason will be set to `CameraMovingReason.code`.
+///
+/// > Attention:
+/// > Max angle is 60 degrees
+@MainActor @inlinable final public func setPitch(degrees: Double, animationDuration: TimeInterval = 0.1, reason: Any? = nil)
+```
+Где:
+* _degress_ (`Double`) - значение угла в градусах.
+* _animationDuration_ (`TimeInterval`) - длительность анимации в секундах, значение 0 - без анимации
+* _reason_ (`Any?`) - возможность указать свою собственную причину изменения угла для обработки в методе \
+`func mapView (_: MapView , didReceiveEvent event: MapEvent)` делегата `MapViewDelegate` на событиe `cameraDidMove`. \
+По умолчанию используется `.code`
+
+### 6. Получение текущего уровня зума
+```swift
+/// Current zoom of camera
+///
+/// To set new zoom use `setZoom`, `zoomIn`, `zoomOut` or `flyTo` methods.
+///
+/// The Map always send actual zoom to `MapViewDelegate.mapView(_:didReceiveEvent:)` method in `MapView.cameraDidMove` case.
+///
+/// > Attention:
+/// > Zoom is limited `minZoom` and `maxZoom` values.
+@MainActor final public var zoom: Double { get }
+```
+_zoom_ (`Double`) - текущий уровень зума, по умолчанию находится в диапазоне `0.0 ... 20.0`, значения диапазоне доступны в свойствах `mapView.minZoom` и `mapView.maxZoom`:
+```swift
+/// Current min zoom of camera
+@MainActor final public var minZoom: Double { get }
+ 
+/// Current max zoom of camera
+@MainActor final public var maxZoom: Double { get }
+```
+
+### 7. Установка уровня зума
+```swift
+/// Set level of zoom
+///
+/// - Parameter _: New level of zoom
+/// - Parameter anchor: Anchor to zoom. Anchor is the point on the screen relative to which the zoom changes.
+/// - Parameter animationDuration: Duration of the camera moving animation.
+/// Default value of `animationDuration` is `0.1` second. To disable animation
+/// pass `0` value.
+/// - Parameter reason: Reason of camera moving.
+/// You can pass any value for custom reason of camera moving into `reason` argument and read it in
+/// `MapViewDelegate.mapView(_:didReceiveEvent:)` method.
+/// If you pass any value, reason will be set to `CameraMovingReason.custom(reason: *your_instance*)`.
+/// If you not pass any value, reason will be set to `CameraMovingReason.code`.
+///
+/// > Attention:
+/// > When out of zoom range, send a warning message to the `MapViewDelegate.mapView(_:didFailWithError:)` method
+@MainActor @inlinable final public func setZoom(_ zoom: Double, anchor: CGPoint? = nil, animationDuration: TimeInterval = 0.1, reason: Any? = nil)
+```
+Где:
+* _zoom_ (`Double`) - новое значение зума. Если передаваемое значение находится вне диапазона (по умолчанию 0.0 ... 20.0 ) будет вызван метод делегата `MapViewDelegate.mapView(_:didFailWithError:)`.
+* _anchor_ (`CGPoint?`) - якорь, точка экрана, которая после изменения зума окажется в центре карты.
+* _animationDuration_ (`TimeInterval`) - длительность анимации в секундах, значение 0 - без анимации
+* _reason_ (`Any?`) - возможность указать свою собственную причину изменения угла для обработки в методе \
+`func mapView (_: MapView , didReceiveEvent event: MapEvent)` делегата `MapViewDelegate` на событиe `cameraDidMove`. \
+По умолчанию используется `.code`
+
+### 8. Установка собственного диапазона значений зума
+```swift
+/// Set a range of allowed values of zoom
+///
+/// - Parameter minZoom: Min bound of zoom
+/// - Parameter maxZoom: Max bound of zoom
+@MainActor final public func setZoomRange(minZoom: Double?, maxZoom: Double?)
+```
+Где:
+* _minZoom_ (`Double?`) - значение нижней границы
+* _maxZoom_ (`Double?`) - значение верхней границы
+
+**Важно**: значение нижней границы должно быть меньше или равно значению верхней границы
+
+### 9. Увеличение зума
+```swift
+/// Increase the zoom level by a value
+///
+/// - Parameter step: Value to increase the zoom level
+/// - Parameter animationDuration: Duration of the camera moving animation.
+/// Default value of `animationDuration` is `0.1` second. To disable animation
+/// pass `0` value.
+/// - Parameter reason: Reason of camera moving.
+/// You can pass any value for custom reason of camera moving into `reason` argument and read it in
+/// `MapViewDelegate.mapView(_:didReceiveEvent:)` method.
+/// If you pass any value, reason will be set to `CameraMovingReason.custom(reason: *your_instance*)`.
+/// If you not pass any value, reason will be set to `CameraMovingReason.code`.
+@MainActor final public func zoomIn(step: Double, animationDuration: TimeInterval = 0.1, reason: Any? = nil)
+```
+Где:
+* _step_ (`Double`) - шаг значения увеличения
+* _animationDuration_ (`TimeInterval`) - длительность анимации в секундах, значение 0 - без анимации
+* _reason_ (`Any?`) - возможность указать свою собственную причину изменения угла для обработки в методе \
+`func mapView (_: MapView , didReceiveEvent event: MapEvent)` делегата `MapViewDelegate` на событиe `cameraDidMove`. \
+По умолчанию используется `.code`
+
+### 10. Уменьшение зума
+```swift
+/// Decrease the zoom level by a value
+///
+/// - Parameter step: Value to decrease the zoom level
+/// - Parameter animationDuration: Duration of the camera moving animation.
+/// Default value of `animationDuration` is `0.1` second. To disable animation
+/// pass `0` value.
+/// - Parameter reason: Reason of camera moving.
+/// You can pass any value for custom reason of camera moving into `reason` argument and read it in
+/// `MapViewDelegate.mapView(_:didReceiveEvent:)` method.
+/// If you pass any value, reason will be set to `CameraMovingReason.custom(reason: *your_instance*)`.
+/// If you not pass any value, reason will be set to `CameraMovingReason.code`.
+@MainActor final public func zoomOut(step: Double, animationDuration: TimeInterval = 0.1, reason: Any? = nil)
+```
+Где:
+* _step_ (`Double`) - шаг значения уменьшения
+* _animationDuration_ (`TimeInterval`) - длительность анимации в секундах, значение 0 - без анимации
+* _reason_ (`Any?`) - возможность указать свою собственную причину изменения угла для обработки в методе \
+`func mapView (_: MapView , didReceiveEvent event: MapEvent)` делегата `MapViewDelegate` на событиe `cameraDidMove`. \
+По умолчанию используется `.code`
+
+### 11. Вписать заданный прямоугольник по географическим координатам в экран
+```swift
+/// Fit bounds into the Map
+///
+/// - Parameter _: Bounds to fitting
+/// - Parameter padding: New padding of the map.
+/// - Parameter animationDuration: Duration of the camera moving animation.
+/// Default value of `animationDuration` is `0.1` second. To disable animation
+/// pass `0` value.
+/// - Parameter reason: Reason of camera moving.
+/// You can pass any value for custom reason of camera moving into `reason` argument and read it in
+/// `MapViewDelegate.mapView(_:didReceiveEvent:)` method.
+/// If you pass any value, reason will be set to `CameraMovingReason.custom(reason: *your_instance*)`.
+/// If you not pass any value, reason will be set to `CameraMovingReason.code`.
+///
+/// > Attention
+/// > Current method change padding to passed. If you dont pass padding, that will be set to `.zero`.
+@MainActor @inlinable final public func fitBounds(_ bounds: MapsNativeSDK.MapBounds, padding: MapsNativeSDK.MapEdgeInsets = .zero, animationDuration: TimeInterval = 0.1, reason: Any? = nil)
+```
+Где:
+* _bounds_ (`MapBounds`) - географические координаты юго-западного и северо-восточного углов карты (нижний левый угол и правый верхний, если `bearing` равен нулю)
+* _padding_ (`MapEdgeInsets`) - отступы по сторонам экрана для смещения центра камеры
+* _animationDuration_ (`TimeInterval`) - длительность анимации в секундах, значение 0 - без анимации
+* _reason_ (`Any?`) - возможность указать свою собственную причину изменения угла для обработки в методе \
+`func mapView (_: MapView , didReceiveEvent event: MapEvent)` делегата `MapViewDelegate` на событиe `cameraDidMove`. \
+По умолчанию используется `.code`
+
+### 12. Установить отступы по сторонам экрана
+```swift
+/// Set padding of the map.
+///
+/// - Parameter _: New padding of the map.
+/// - Parameter animationDuration: Duration of the camera moving animation.
+/// Default value of `animationDuration` is `0.1` second. To disable
+/// animation pass `0` value.
+/// - Parameter reason: Reason of camera moving.
+/// You can pass any value for custom reason of camera moving into `reason` argument and read it in
+/// `MapViewDelegate.mapView(_:didReceiveEvent:)` method.
+/// If you pass any value, reason will be set to `CameraMovingReason.custom(reason: *your_instance*)`.
+/// If you not pass any value, reason will be set to `CameraMovingReason.code`.
+@MainActor @inlinable final public func setPadding(_ padding: MapsNativeSDK.MapEdgeInsets, animationDuration: TimeInterval = 0.1, reason: Any? = nil)
+```
+Где:
+* _padding_ (`MapEdgeInsets`) - отступы по сторонам экрана для смещения центра камеры
+* _animationDuration_ (`TimeInterval`) - длительность анимации в секундах, значение 0 - без анимации
+* _reason_ (`Any?`) - возможность указать свою собственную причину изменения угла для обработки в методе \
+`func mapView (_: MapView , didReceiveEvent event: MapEvent)` делегата `MapViewDelegate` на событиe `cameraDidMove`. \
+По умолчанию используется `.code`
+
+### 13. Получить значение координат юго-западного и северо-восточного углов карты
+```swift
+/// Geographic bounds of the Map.
+///
+/// The Map always send actual bounds to `MapViewDelegate.mapView(_:didReceiveEvent:)` method in `MapView.cameraDidMove` case.
+///
+/// To fit bounds use `fitBounds` method.
+@MainActor final public var mapBounds: MapsNativeSDK.MapBounds { get }
+```
+_mapBounds_ (`MapBounds`) - географические координаты юго-западного и северо-восточного углов карты (нижний левый угол и правый верхний, если `bearing` равен нулю)
+
+
+### 14. Получить географические координаты центра карты
+```swift
+/// Coordinates of the Maps's center
+///
+/// The Map always send actual center coordinates to `MapViewDelegate.mapView(_:didReceiveEvent:)` method in
+/// `MapView.cameraDidMove` case.
+@MainActor final public var centerCoordinates: MapsNativeSDK.Coordinates { get }
+```
+_centerCoordinates_ (`Coordinates`) - географические координаты центра карты
+
+### 15. Рассчитать значение координат юго-западного и северо-восточного углов карты
+```swift
+/// Calculate geographic bounds of the Map without affecting camera position.
+@MainActor final public func calculateBoundingBox(coordinates: MapsNativeSDK.MapCameraCoordinates, cameraOptions: MapsNativeSDK.MapCameraOptions) -> MapsNativeSDK.MapBounds
+```
+Где:
+* _coordinates_ (`MapCameraCoordinates`) - координаты центра .center или якоря .anchor, аналогичные вызову flyTo
+* _cameraOptions_ (`MapCameraOptions`) - параметры камеры, такие как bearing, zoom, pitch и padding, аналогичные вызову flyTo
+* _возвращаемое значение_ (`MapBounds`) - географические координаты юго-западного и северо-восточного углов карты (нижний левый угол и правый верхний, если bearing равен нулю)
+
+> Примечание: вызов аналогичен в своей логике вызову `flyTo`, но без фактического перемещения камеры.
+
+### 16. Рассчитать UI координаты по географическим координатам
+```swift
+/// Get point on the screen by coordinates
+///
+/// - Parameter _: Coordinates
+@MainActor final public func viewPointByCoordinates(_ coords: MapsNativeSDK.Coordinates) -> CGPoint?
+```
+Где:
+* _coords_ (`Coordinates`) - географические координаты
+* _возвращаемое значение_ (`CGPoint?`) - UI координаты, значение не будет доступно, если при создании `MapConfiguration` в свойстве `cameraMode` было задано значение `.earth`, а запрашиваемые координаты находятся на "обратной" стороне планеты относительно текущего положения проекции.
+
+### 17. Рассчитать географические координаты по UI координатам
+```swift
+/// Get coordinates by point on the screen
+///
+/// - Parameter _: Point on the screen
+@MainActor final public func coordinatesByViewPoint(_ point: CGPoint) -> MapsNativeSDK.Coordinates?
+```
+Где:
+* _point_ (`CGPoint`) - UI координаты интересующей вас точки
+* _возвращаемое значение_ (`Coordinates?`) - географические координаты, значение может быть недоступно для точек, находящихся за пределами экрана, т.к. в некоторых случаях такой расчет приводит к делению на ноль.
+
+### 18. Остановить анимацию
+```swift
+/// Stop current camera's animation
+@MainActor final public func stopAnimation()
+```
+> В некоторых сценариях бывает необходимо остановить анимацию перемещения камеры не дожидаясь достижения камерой заданного положения.
+
+### 19. Рассчитать количество точек экрана в метре географической длины на заданном зуме
+```swift
+///  Ratio of points to meters.
+///
+///  Shows how many points of screen in one meter.
+///
+///  Next example show how get current ratio in MapViewDelegate on each camera moving
+///  ```
+///   func mapView(_ mapView: MapView, didReceiveEvent event: MapEvent) {
+///     switch event {
+///         case let .cameraDidMove(state: state, reason: reason, phase: phase):
+///             // Get current ratio
+///             let ratio = mapView.camera.pointsPerMeter(zoom: state.zoom, coordinates: state.center)
+///         // ...
+///     }
+///   }
+///  ```
+///
+///  - Parameter  zoom: Zoom to calculate ratio
+///  - Parameter  coordinates: Coordinates of the point on the screen to calculate ration
+///
+/// > Attention:
+/// > Ratio can be very different when pitch is active or zoom is small
+///
+/// > Attention:
+/// > Zoom argument not change current zoom of the Map. It use only for calculating.
+/// > To get ratio relative current zoom pass `camera.zoom` value.
+@MainActor final public func pointsPerMeter(zoom: Double, coordinates: MapsNativeSDK.Coordinates) -> Double
+```
+Где:
+* _zoom_ (`Double`) - уровень зума для расчета
+* _coordinates_ (`Coordinates`) - географические координаты точки для расчета
+* _возвращаемое значение_ (`Double`) - количество точек экрана (не пикселей!)
+
+### 20. Рассчитать расстояния в метрах в географической точки относительно заданного уровня зума
+```swift
+///  Ratio of meters to points.
+///
+///  Shows how many meters in one point on the screen.
+///
+///  Next example show how get current ratio in MapViewDelegate on each camera moving
+///  ```
+///   func mapView(_ mapView: MapView, didReceiveEvent event: MapEvent) {
+///     switch event {
+///         case let .cameraDidMove(state: state, reason: reason, phase: phase):
+///             // Get current ratio
+///             let ratio = mapView.camera.metersPerPoint(zoom: state.zoom, coordinates: state.center)
+///         // ...
+///     }
+///   }
+///  ```
+///
+/// - Parameter zoom: Zoom to calculate ratio
+/// - Parameter coordinates: Coordinates of the point on the screen to calculate ration
+///
+/// > Attention:
+/// > Ratio can be very different when pitch is active or zoom is small
+///
+/// > Attention:
+/// > Zoom argument not change current zoom of the Map. It use only for calculating.
+/// > To get ratio relative current zoom pass `camera.zoom` value.
+@MainActor final public func metersPerPoint(zoom: Double, coordinates: MapsNativeSDK.Coordinates) -> Double
+```
+Где:
+* _zoom_ (`Double`) - уровень зума для расчета
+* _coordinates_ (`Coordinates`) - географические координаты точки для расчета
+* _возвращаемое значение_ (`Double`) - расстояние в метрах
+
