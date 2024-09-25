@@ -2056,3 +2056,39 @@ public func setSprite(data: Data, metaData: String, key: String) throws
 public func removeSprite(key: String) throws
 ```
 > Обратите внимание: все, что вы добавите в стиль, хранится в этом стиле. При смене стиля (например, на предустановленный темный) вам будет необходимо добавить все заново в новый стиль перед его фактической установкой через `setStyle`.
+
+# 14. Дополнительные возможности
+
+## Синхронизация перерисовки карты с вашим UI
+Бывают редкие случаи, когда необходимо, отключив все анимации в карте, сделать так, что каждый новый кадр на карте обновлялся синхронно с вашим UI. Например, пользователю необходимо максимально эффективно тратить заряд батареи телефона.
+Для этих целей вы можете воспользоваться методом `setPresentWithTransactionIfNotSupports(_:)`
+```swift
+/// If MTLDevice supports features of a specific family, the
+/// presentWithTransactions feature will not be enabled
+@MainActor final public func setPresentWithTransactionIfNotSupports(gpuFamily: MTLGPUFamily)
+```
+Где:
+* _gpuFamily_ (`MTLGPUFamily`): семейство фич GPU, https://developer.apple.com/documentation/metal/mtlgpufamily
+> **Обратите внимание**: вам нужно указать минимально необходимое семейство, относительно моделей SoC Apple, так например указав .apple4 в качестве семейства синхронизация включится на устройствах с A7, A8, A9 и A10
+
+## Выделение и снятие выделения встроенных в карту POI
+Помимо автоматического выделения, которое можно запросить через `MapConfiguration` установив в свойство `selectFeatures` значения `.all` либо `.drawSelection `, вы можете сообщить ядру необходимость выделения встроенного POI через метод `selectMapFeature(refID:)` 
+```swift
+/// Selecting a feature, the same as if it were selected by touching it \
+/// when the setting `MapConfiguration.selectFeatures` \
+/// equals  to `.all` or `.drawSelection`
+@MainActor final public func selectMapFeature(refId: String)
+```
+Где:
+* _refId_ (`String`): идентификатор POI, узнать который можно либо из события `MapEvent.mapFeatureDidSelect` метода делегата `mapView(_: MapView, didReceiveEvent event: MapEvent)` по нажатию на POI, либо воспользовавшись конечными точками `/api/search`  и `/api/places` нашего серверного Web API
+
+> **Обратите внимание**: выделить можно только один элемент в момент времени, отправка последовательности выделит последний refID в последовательности.
+
+Для снятия выделения используйте
+```swift
+/// Remove selection from map feature, selected by touch \
+/// if `MapConfiguration.selectFeatures` equals  \
+/// to `.all` or `.drawSelection`,\
+/// or by call `func selectMapFeature(refId: String)`
+@MainActor final public func deselectMapFeature()
+```
