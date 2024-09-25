@@ -57,7 +57,7 @@ import CoreSwiftBridge
 import CoreBridge
 ```
 Создайте class или actor, в котором реализуйте требования протокола CoreNativeLoggerDelegate, вида:
-```
+```swift
 final class MapsSDKLoggerDelegate: CoreNativeLoggerDelegate {
     static let shared = MapsSDKLoggerDelegate()
     private let opQueue = DispatchQueue(label: "MapsSDKLoggerDelegate", qos: .background)
