@@ -43,9 +43,53 @@ import MapsNativeSDK
 ```
 MapsSDKConfigurator.setup(apiKey: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
 ```
-указав API_KEY, полученный согласно [[инструкции|, где "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" пример того как может выглядеть ваш ключ (не является реальным ключем доступа).
+указав API_KEY, полученный согласно [[инструкции|https://github.com/maps-mailru/vk-maps-distribution/wiki/VK-Maps-SDK-(iOS)#1-получение-доступа]], где `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` пример того как может выглядеть ваш ключ (**не является реальным ключем доступа**).
 
-ВАЖНО: повторный вызов метода setup не приведет к переконфигурированию SDK!
+**ВАЖНО**: повторный вызов метода setup не приведет к переконфигурированию SDK!
 
-Указанный выше пример является минимально необходимым, но не исчерпывающим все возможные настройки.
-Для получения подробных сведений изучите [страницу расширенных настроек](https://confluence.vk.team/pages/viewpage.action?pageId=1226925880).
+Указанный выше пример является минимально необходимым, но не исчерпывающим все возможные настройки.\
+Для получения подробных сведений изучите [[страницу расширенных настроек|]].
+2. **Необязательно**.
+Существует возможность получения отладочной информации от ядра SDK.
+Для этого импортируйте модули **CoreBridge** и **CoreSwiftBridge**:
+```
+import CoreSwiftBridge
+import CoreBridge
+```
+Создайте class или actor, в котором реализуйте требования протокола CoreNativeLoggerDelegate, вида:
+```
+final class MapsSDKLoggerDelegate: CoreNativeLoggerDelegate {
+    static let shared = MapsSDKLoggerDelegate()
+    private let opQueue = DispatchQueue(label: "MapsSDKLoggerDelegate", qos: .background)
+     
+    func loggerDidSendMessage(_ message: String, level: PlatformLoggerLevel) {
+        opQueue.async {
+            switch level {
+            case .trace,
+                 .debug,
+                 .info,
+                 .warning,
+                 .error:
+                print(message)
+            case .critical:
+                fatalError(message)
+            case .off:
+                return
+            }
+        }
+    }
+}
+```
+Выше приведен пример синглтона для простоты понимания.\
+И перед вызовом метода конфигурирования SDK `MapsSDKConfigurator.setup(apiKey:)`\
+Добавьте вызов установки делегата для системы логирования SDK:
+```
+CoreNativeLogger.default.delegate = MapsSDKLoggerDelegate.shared
+```
+после чего настройте желаемый уровень сообщений, используя метод `setLevel(level:)`
+```
+CoreNativeLogger.default.setLevel(level: .warning)
+```
+
+**ВАЖНО**:
+Обратите внимание на использование отдельной очереди в примере реализации протокола `CoreNativeLoggerDelegate`. При указании уровня логирования `.trace` без использования отдельного потока главный поток будет перегружен обращениями к операционной системе на вывод сообщения в консоль!
