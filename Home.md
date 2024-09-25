@@ -1,1 +1,1 @@
-Welcome to the vk-maps-distribution wiki!
+Maps SDK позволяет добавить карту в ваше [iOS](https://github.com/maps-mailru/vk-maps-distribution/wiki/VK-Maps-SDK-(iOS)), [Android](https://github.com/maps-mailru/vk-maps-distribution/wiki/Home/pageId=670103450) и [Flutter](https://github.com/maps-mailru/vk-maps-distribution/wiki/Home/pageId=1224503332) приложение.
