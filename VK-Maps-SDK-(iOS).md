@@ -575,3 +575,113 @@ try sourcesToAdd.forEach(styleToUpdate.addSource)
 try layersToAdd.forEach(styleToUpdate.addLayer)
 mapView.setStyle(styleToUpdate)
 ```
+
+# 7. Событие cameraDidMove
+```
+case cameraDidMove(
+    state: MapsNativeSDK.MapEvent.CameraPosition,
+    reason: MapsNativeSDK.MapEvent.CameraMovingReason,
+    phase: MapsNativeSDK.MapEvent.CameraMovingPhase
+)
+```
+* `state` - текущее состояние камеры
+```
+public struct CameraPosition : Sendable {
+    public let zoom: Double
+    public let bearing: Double
+    public let pitch: Double
+    public let center: MapsNativeSDK.Coordinates
+    public let bounds: MapsNativeSDK.MapBounds
+}
+```
+Где:
+_zoom_ (`Double`): текущий уровень зума (по умолчанию находится в диапазоне от 0.0 до 20.0).
+
+_bearing_ (`Double`): текущий угол поворота карты относительно направления на север, в градусах.
+
+_pitch_ (`Double`): текущий угол наклона карты (2.5D проекция), по умолчанию находится в диапазоне от 0.0 до 60.0 градусов.
+
+_center_ (`Coordinates`): географические координаты текущего центра карты. Если карта отображается на весь экран, то совпадает с центром экрана.
+
+_bounds_ (`MapBounds`): географические координаты юго-западного и северо-восточного углов карты (нижний левый угол и правый верхний, если `bearing` равен нулю)
+```
+public struct MapBounds : Codable, Equatable, Sendable {
+    public init(southwest: MapsNativeSDK.Coordinates, northeast: MapsNativeSDK.Coordinates)
+    public let southwest: MapsNativeSDK.Coordinates
+    public let northeast: MapsNativeSDK.Coordinates
+}
+```
+
+* `reason` - причина по которой произошло изменение состояния камеры (перерисовка кадра)
+```
+public enum CameraMovingReason : @unchecked Sendable {
+ 
+        /// The camera moved due to a user gesture
+        case gesture
+ 
+        /// The camera moved after the end of the user's gesture, as a result of automatic inertia of movement
+        case inertia
+ 
+        /// The camera has moved due to follow mode.
+        case followMode
+ 
+        /// The camera moved due to pressing the control buttons
+        case control(element: MapsNativeSDK.MapEvent.Control)
+ 
+        /// The camera moved due to the reasons for calling methods in the code, without reference to a specific reason
+        case code
+ 
+        /// Camera moved due to custom reasons
+        case custom(reason: Any)
+}
+```
+Где:
+`gesture` - пользователь взаимодействовал с картой жестами.
+
+`inertia` - пользователь прекратил взаимодействовать с картой напрямую, но его последний жест запустил механизм движения камеры по инерции.
+
+`followMode` - карта перешла или находится в режиме следования за позицией пользователя.
+
+`control (element: MapsNativeSDK.MapEvent.Control)` - пользователь взаимодействовал с каким-то из штатных контролов карты, с указанием с каким именно. 
+```
+public enum Control : Sendable {
+        case zoomButtons
+        case currentLocation
+        case zoomArea
+        case compass
+}
+```
+Где:
+`zoomButton` - штатные кнопки +\- управления зумом.
+`сurrentLocation` - штатная кнопка перемещения камеры к текущему местоположению пользователя.
+`zoomArea` - штатная невидимая полоска управления зумом.
+`compass` - штатный компас, нажатие на его разворачивает карту в положение север сверху.
+
+
+`code` - изменение состояния карты произошло без непосредственного участия пользователя, например вы вызвали метод `mapView.camera.flyTo(...)`
+
+`custom (reason: Any)` - описанные выше причины не всегда позволяют разграничить все возможные пользовательские сценарии, вы можете указать свою собственную причину, будь то какой-то примитив, типа строки или числа, или же состояние какого-нибудь конечного автомата в вашей логике.
+
+* `phase` - этапы изменения состояния камеры
+```
+public enum CameraMovingPhase : Int, Sendable {
+    /// Animation has begun
+    case began 
+    /// Animation during execution
+    case changed
+    /// One animation was finished
+    case ended
+    /// Animation was cancelled by gesture or camera moving
+    case cancelled
+    /// All animations were finished
+    case finished
+}
+```
+Где: \
+`began` - ядро SDK приняло команду на анимированное изменение камеры. \
+`changed` - анимация находится в процессе выполнения. \
+`ended` -  закончилась текущая анимация из цепочки (цепочка может быть в том числе только из одной анимации). \
+`canceled` - выполнение анимации было прервано либо пользователем, касанием экрана, либо вашим вызовом любого метода управления камерой в котором анимация была выключена. \
+`finished` - цепочка анимаций завершилась. \
+**ВАЖНО**: если вы перемещаете камеру кодом без указания параметров анимации или задаете нулевую длительность анимации, то ядро SDK отправит только одно событие `cameraDidMove`, в котором `phase` всегда будет в состоянии `.ended`
+
