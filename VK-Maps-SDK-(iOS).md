@@ -36,7 +36,7 @@ pod install --repo-update
 Необходимо сконфигурировать SDK.\
 Это нужно делать один раз при запуске приложения или перед непосредственным использованием карты.\
 Для этого импортируйте в нужном файле **MapsNativeSDK**
-```
+```swift
 import MapsNativeSDK
 ```
 и сделайте вызов
@@ -770,3 +770,140 @@ mapView.logoInsets = MapEdgeInsets(top: 10, left: 20, bottom: 30, right: 40)
 
 **ВАЖНО**: при использовании карты вы не должны перекрывать логотип собственными UI элементами, когда карта занимает больше 70% экрана. 
 
+# 9. Управление камерой
+Все способы управления камерой консолидированы в свойстве `mapView.camera`
+
+### 1. Положение камеры
+Для изменения положения используйте методы `flyTo`:
+```swift
+func flyTo(
+    coordinates: MapCameraCoordinates?,
+    cameraOptions: MapCameraOptions? = nil,
+    animationOptions: MapAnimationOptions? = nil,
+    reason: Any? = nil,
+    resetFollowingMode: Bool = false,
+    completion: ((MapCameraAnimationResult) -> Void)? = nil
+)
+ 
+func flyTo(
+    coordinates: MapCameraCoordinates?,
+    cameraOptions: MapCameraOptions? = nil,
+    animationOptions: MapAnimationOptions,
+    reason: Any? = nil,
+    resetFollowingMode: Bool = false
+) async -> MapCameraAnimationResult
+```
+Где \
+`MapCameraCoordinates`
+```swift
+public enum MapCameraCoordinates {
+    case center(Coordinates)
+    case anchor(Coordinates)
+}
+```
+Позволяют задать лететь к точке или относительно точки
+
+`MapCameraOptions`
+```swift
+/// State of camera, inlcude bearing, zoom, pitch and padding
+public struct MapCameraOptions {
+    public var bearing: Double?
+    public var zoom: Double?
+    public var pitch: Double?
+    public var padding: MapEdgeInsets?
+ 
+    /// Create object, which describes properties of camera.
+    ///
+    /// - Parameters:
+    ///   - bearing: Bearing (rotation) of the map, measured in degrees counter-clockwise from north
+    ///   - zoom: Zoom of the Map
+    ///   - pitch: Angle of the Map's pitch
+    ///   - padding: Dimensions in pt applied on each side of the viewport for shifting the center point.
+    public init(
+        bearing: Double? = nil,
+        zoom: Double? = nil,
+        pitch: Double? = nil,
+        padding: MapEdgeInsets? = nil
+    )
+}
+```
+_bearing_ (`Double?`) - угол поворота камеры относительно направления на север (значение 0) в градусах \
+_zoom_ (`Double?`) - уровень зума (по умолчанию диапазон 0.0 ... 20.0) \
+_pitch_ (`Double?`) - угол наклона камеры в проекции 2.5D  в градусах (по умолчанию диапазон 0.0 ... 60.0) \
+_padding_ (`MapEdgeInsets?`) - отступы по сторонам экрана для смещения центра камеры
+
+`MapAnimationOptions`
+```swift
+public struct MapAnimationOptions {
+    @frozen public enum Duration {
+        case linear(value: TimeInterval)
+        case max(value: TimeInterval)
+    }
+ 
+    var easing: MapAnimationEasing
+    var duration: Duration?
+ 
+    /// Create object, which describes properties of animation
+    /// - Parameters:
+    ///   - easing: The kind of easing interpolation.
+    ///   - duration: The animation duration.
+    public init(
+        easing: MapAnimationEasing = .flyTo(curve: nil),
+        duration: Duration? = nil
+    )
+}
+ 
+public enum MapAnimationEasing {
+    case flyTo(curve: Double?)
+    case linear
+    case easeIn
+    case easeOut
+    case easeInOut
+}
+```
+_easing_ (`MapAnimationEasing`) - варианты функции `f(t)`:
+* `flyTo` - анимация "колокола", имеет опциональный параметр curve (подробный разбор доступен в научной [статье](https://www.win.tue.nl/~vanwijk/zoompan.pdf))
+* `linear` - линейная анимация
+* `easeIn` - плавное начало, резкое окончание анимации
+* `easeOut` - плавное окончание, резкое начало анимации
+* `easeInOut` - плавное начало, резкий переход к окончанию, плавное окончание анимации
+
+_duration_ (`MapAnimationOptions.Duration?`) - варианты длительности анимации:
+* `linear(value: TimeInterval)` - строго заданная длительность анимации в секундах
+* `max(value: TimeInverval)` - автоматический расчет длительности, на основании расстояния между точками, ограниченный по верхней границе.
+
+> Пояснение: визуальная скорость анимации будет сильно разниться, если задать линейную длительность, допустим, 2 секунды, при пролетах камеры расстояния эквивалентного 1 км и 1000 км, именно для сохранения визуальной скорости перемещения камеры и служит параметр max(value:). Ядро SDK самостоятельно рассчитает длительность, но для особо длинных перелетов (например, Москва - Владивосток) вы можете ограничить по верхней границы, допустим, 5 секунд, таким образом, получится, что в 99% случаев скорость перемещения камеры будет одинаковой и только для особо далеких перелетов будет быстрее, чем обычно.
+
+_reason_ (`Any?`) \
+По умолчанию в методе `func mapView (_: MapView , didReceiveEvent event: MapEvent )` делегата `MapViewDelegate` на событие `cameraDidMove`  свойство `reason` будет иметь значение `.code`. Посколько это не всегда удобно для создания пользовательских сценариев, тут, в вызове `flyTo` можно передать любой объект в качестве причины, в таком случае свойство `reason` события `cameraDidMove` уже будет иметь значение `.custom(Any)`
+
+_resetFollowingMode_ (`Bool`) \
+должна ли карта перейти в режим `free` при обработке данного вызова `flyTo`
+
+_completion_ ( `((MapCameraAnimationResult) → Void)?` ) \
+опциональный блок кода, который будет вызван с результатом выполнения вызова `flyTo`
+```swift
+public enum MapCameraAnimationResult {
+    /// Animation was ended successfully
+    case ended 
+    /// Animation was cancelled by other animation, gesture, force stopping by `MapView.camera.stopAnimation()` method or others.
+    case cancelled
+}
+```
+Где: \
+`ended` - камера перемещена в заданное положение \
+`canceled` - операция была отменена, либо касанием экрана пользователем во время анимации, либо другим вызовом `flyTo` без анимации.
+
+обратный вызов блока `completion` можно заменить на `await` вызов `flyTo` в асинхронном контексте `Task`
+```swift
+Task {
+    ...
+    let result = await mapView.camera.flyTo(...)
+    switch result {
+    case .ended: break
+    case .canceled: // run additional use case logic
+    }
+}
+```
+
+Также доступны методы и свойства установки и запроса текущих значений по повороту, наклону и зуму.
