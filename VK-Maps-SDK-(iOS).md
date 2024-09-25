@@ -1853,3 +1853,206 @@ public struct LayoutProperties {
 > `default` (Свойство типа): аналогичен .init(), но статичен
 
 ## Скрытие слоя
+Без удаления и пересоздания слоя вам доступно обновление видимости слоя:
+```swift
+final public class MapLayer {
+    ...
+    final public var isVisible: Bool
+    ...
+}
+```
+через свойство `isVisible`  вы можете как запросить у ядра информацию о видимости, так и установить новое значение параметра видимости.
+Если ваш сценарий подразумевает изменение правил отрисовки в зависимости от действий пользователя, то оптимальным решением будет предварительное создание всех возможных слоев и изменение их видимости в зависимости от состояния сценария.
+Пример:
+```swift
+guard let currentStyle = mapView.style else { return }
+style.layer(by: "lightLayerID")?.isVisible = false
+style.layer(by: "darkLayerID")?.isVisible = true
+mapView.setStyle(currentStyle)
+```
+
+## Удаление слоя
+В общем случае вам вряд ли потребуется точечное удаление слоев из стиля, т.к. удаление источника вызывает каскадное удаление всех связанных с ним слоев, однако в ядре предусмотрена такая функциональность:
+```swift
+/// Remove layer from style
+///
+/// - Parameter _: Layer, that will be removed
+public func removeLayer(_ layer: MapsNativeSDK.MapLayer)
+```
+Где:
+* _layer_ (`MapLayer`): Экземпляр слоя.
+
+## Получение списка всех слоев
+Доступно через свойство `layers` стиля:
+```swift
+/// Layers of style
+public var layers: [MapsNativeSDK.MapLayer] { get }
+```
+
+## Поиск слоя по идентификатору
+```swift
+/// Load layer with given ID
+///
+/// - Parameter at: ID of source, that will be removed
+public func layer(by id: String) -> MapsNativeSDK.MapLayer?
+```
+Где:
+* _id_ (`String`): тот идентификатор, который вы указали в поле `id` при создании слоя кодом, или в заранее заготовленном JSON
+
+
+## Получение слоя по индексу
+```swift
+/// Load layer with given index in layers array
+///
+/// - Parameter at: ID of source, that will be removed
+public func layer(at index: Int) -> MapsNativeSDK.MapLayer?
+```
+Где:
+* _index_ (`Int`): индекс экземпляра, соответствующий индексу в свойстве `layers`  стиля.
+
+## Вставка слоя перед другим слоем по индексу
+```swift
+/// Add layer to style to the given position
+///
+/// - Parameter _: Layer, that will be added
+/// - Parameter at: Position to add layer
+public func insertLayer(_ layer: MapsNativeSDK.MapLayer, at index: Int) throws
+```
+Где:
+* _layer_ (`MapLayer`): Экземпляр слоя
+* _index_ (`Int`): индекс того слоя, перед которым необходимо установить новый слой.
+
+## Вставка слоя перед другим слоев по идентификатору
+```swift
+/// Add layer to style before given layer
+///
+/// - Parameter _: Layer, that will be added
+/// - Parameter before: Id of the layer before which to add layer
+public func insertLayer(_ layer: MapsNativeSDK.MapLayer, before layerId: String) throws
+```
+Где:
+* _layer_ (`MapLayer`): Экземпляр слоя
+* _layerId_ (`String`): Идентификатор того слоя, перед которым необходимо установить новый.
+
+## Удаление источников
+Обратите внимание, что один и тот же слой не может быть переиспользован для разных источников, в виду необходимости явного указания, к какому источнику он относится. В связи с этим удаление источника из стиля вызывает каскадное удаление всех связанных с ним слоев.
+```swift
+/// Remove source from style
+///
+/// - Parameter _: Source, that will be removed
+public func removeSource(_ source: MapsNativeSDK.MapDataSource)
+ 
+/// Remove source from style by id
+///
+/// - Parameter by: ID of source, that will be removed
+public func removeSource(by id: String)
+```
+По аналогии с API слоев вам доступно удаление источника как через передачу экземпляра источника, так и через передачу идентификатора источника.
+
+## Получение списка всех источников
+доступно через свойство `sources` стиля:
+```swift
+/// Sources of style
+public var sources: [MapsNativeSDK.MapDataSource] { get }
+```
+
+## Получение источника по индексу
+```swift
+/// Source with given index in sources array
+///
+/// - Parameter at: Index of source, that will be loaded
+public func source(at index: Int) -> MapsNativeSDK.MapDataSource?
+```
+Где:
+* _index_ (`Int`): индекс экземпляра, соответствующий индексу в свойстве sources  стиля.
+
+## Поиск источника по идентификатору
+```swift
+/// Source with given ID
+///
+/// - Parameter by: ID of source, that will be loaded
+public func source(by id: String) -> MapsNativeSDK.MapDataSource?
+```
+Где:
+* _id_ (`String`): тот идентификатор, который вы указали в поле `id` при создании слоя кодом, или в заранее заготовленном JSON.
+
+## Добавление слоев и источников в стиль
+```swift
+/// Add source to style
+///
+/// - Parameter _: Source, that will be added
+public func addSource(_ source: MapsNativeSDK.MapDataSource) throws
+ 
+/// Add layer to style
+///
+/// - Parameter _: Layer, that will be added
+public func addLayer(_ layer: MapsNativeSDK.MapLayer) throws
+ 
+/// Add sources and layers to style
+///
+/// - Parameter _: Sources, that will be added
+/// - Parameter andLayers: Layer, that will be added
+public func addSources(_ sources: [MapsNativeSDK.MapDataSource], andLayers layers: [MapsNativeSDK.MapLayer]) throws
+```
+Используйте методы стиля `addSource` и `addLayer` для точечного добавления источника или слоя, а `addSources(_: andLayers:)` в случаях массового добавления слоев и/или источников.
+
+## Добавление одиночных картинок
+Добавление картинок в стиль необходимо для использования маркеров в целях уменьшения потребления памяти и снижения нагрузки на GPU.
+Подробно об этом вы можете прочитать в разделе [[управление оверлеями|https://github.com/maps-mailru/vk-maps-distribution/wiki/VK-Maps-SDK-(iOS)#11-управление-оверлеями]]
+
+## Удаление одиночных картинок
+```swift
+/// Remove image from runtime texture
+/// - Parameter iconID: Any ID, that used in `Marker.iconID`
+public func removeImage(iconID: String)
+```
+Где:
+* _iconID_ (`String`): идентификатор, который вы указывали при добавлении картинки
+
+## Добавление атласа картинок
+
+Атлас представляет из себя текстуру, максимальный размер которой может быть 4096х4096 пикселей, в которой картинки упакованы каким-либо [алгоритмом](https://habr.com/ru/articles/136225/), например maxrects.
+К текстуре в обязательном порядке должен быть приложен манифест, в котором будут перечислены все идентификаторы, содержащихся в текстуре картинок, а также их координаты ( `x` , `y` ), размеры ( `width` , `height` ) и масштаб ( `pixelRatio` )
+
+Пример манифеста:
+```json
+{
+    "poi": {
+        "width": 32, // in pixels
+        "height": 32, // in pixels
+        "x": 0, // in pixels
+        "y": 0, // in pixels
+        "pixelRatio": 1 // integer
+    }
+}
+```
+
+Для установки атласа воспользуйтесь методом `setSprite`
+```swift
+/**
+         Append or replace to style a new sprite.\
+         A sprite's image file is a PNG image containing the sprite data.
+     
+         - Attention: The maximum size of a sprite is 4096×4096 pixels.
+         - Parameters:
+         - data: Data type container
+         - metaData: A sprite's index file is a JSON document containing a description of each image contained in the sprite. The content of this file must be a JSON object whose keys form identifiers to be used as the values of the above style properties, and whose values are objects describing the dimensions (width and height properties) and pixel ratio (pixelRatio) of each individual image and its location within the sprite (x and y).
+         - key: Any sprite ID
+  
+*/
+public func setSprite(data: Data, metaData: String, key: String) throws
+```
+Где:
+* _data_ (`Data`):  сырые байты текстуры в формате png
+* _metaData_ (`String`): манифест (JSON)
+* _key_ (`String`): идентификатор атласа
+
+## Удаление атласа картинок
+
+Для удаления атласа из памяти воспользуйтесь методом `removeSprite`
+```swift
+/// Destroy sprite from memory
+/// - Parameter key: Any sprite ID
+public func removeSprite(key: String) throws
+```
+> Обратите внимание: все, что вы добавите в стиль, хранится в этом стиле. При смене стиля (например, на предустановленный темный) вам будет необходимо добавить все заново в новый стиль перед его фактической установкой через `setStyle`.
