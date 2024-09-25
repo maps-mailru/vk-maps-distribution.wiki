@@ -1509,3 +1509,23 @@ for marker in markers {
 }
 ```
 > ВАЖНО: если необходимо добавить большое количество маркеров, то, с точки зрения их появления на карте, предпочтительнее будет сначала добавить маркеры и только после этого обновить стиль с картинкой для них, т.к. в таком случае на экране они все появятся одновременно. Иначе возможно визуальное наблюдение как они добавляются, в зависимости от количества и производительности, заряда батареи и нагрева телефона в момент времени.
+
+# 12. Стиль
+
+Стиль — это документ, который определяет внешний вид карты: какие данные рисовать, порядок их рисования и как стилизовать данные при их рисовании. 
+
+Документ стиля — это объект JSON с определенным корневым уровнем и вложенными свойствами.
+
+В качестве схемы мы используем спецификацию стиля от [MapLibre](https://maplibre.org/maplibre-style-spec/)
+Список реализованных фич спецификации предоставляется по запросу.
+
+SDK предоставляет несколько предустановленных стилей:
+<img width="303" alt="image" src="https://github.com/user-attachments/assets/c905910e-c138-42ac-97fe-f4790c81b025">
+<img width="301" alt="image" src="https://github.com/user-attachments/assets/d078c013-ae06-4bdd-97e6-00dc6f03b87f">
+<img width="301" alt="image" src="https://github.com/user-attachments/assets/cd83d19e-506e-48f4-a694-b57e4b99475b">
+<img width="300" alt="image" src="https://github.com/user-attachments/assets/d28bceb6-c85d-4dc5-bb5b-44eb092dc7bf">
+<img width="299" alt="image" src="https://github.com/user-attachments/assets/c5034fb6-cb5a-4a4d-a7c4-cedbbccbe52b">
+<img width="300" alt="image" src="https://github.com/user-attachments/assets/f58eaa55-c6a9-41df-bb2d-f4642bc0b6be">
+<img width="301" alt="image" src="https://github.com/user-attachments/assets/b21f1ba9-7577-43de-b42d-b71316b51f0d">
+<img width="303" alt="image" src="https://github.com/user-attachments/assets/42727111-e3a2-4e51-9694-5116f242b976">
+
