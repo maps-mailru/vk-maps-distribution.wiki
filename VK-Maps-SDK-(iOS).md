@@ -1638,3 +1638,218 @@ public enum MapError : Error, CustomStringConvertible, LocalizedError {
     case currentPositionNotSet
 }
 ```
+
+# 13. Управление стилями
+SDK предоставляет следующие API для управления стилями:
+
+## Создание источника
+Работа с источником начинается с создания экземпляра класса `MapDataSource` c помощью одного из трех инициализаторов:
+```swift
+public init(id: String, json: String, receiveTapEvents: Bool) throws
+```
+Где:
+* _id_ (`String`): уникальный идентификатор источника
+* _json_ (`String`): GeoJSON в виде строки
+* _receiveTapEvents_ (`Bool`): флаг необходимости обработки тапов по геометрии переданного GeoJSON
+
+```swift
+public init(id: String, jsonData: Data, receiveTapEvents: Bool) throws
+```
+Где:
+* _id_ (`String`): уникальный идентификатор источника
+* _json_ (`Data`): GeoJSON в виде последовательность сырых байт.
+* _receiveTapEvents_ (`Bool`): флаг необходимости обработки тапов по геометрии переданного GeoJSON
+
+```swift
+public init(id: String, encodedString: String, receiveTapEvents: Bool) throws
+```
+Где:
+* _id_ (`String`): уникальный идентификатор источника
+* _encodedString_ (`String`): Строка в формате закодированной ломаной линии [Google](https://developers.google.com/maps/documentation/utilities/polylinealgorithm?hl=ru)
+* _receiveTapEvents_ (`Bool`): флаг необходимости обработки тапов по геометрии переданной ломаной.
+
+> Инициализаторы могут вернуть ошибку MapError.invalidSource c указанием подробностей возникновения ошибки.
+
+## Обновление данных источника
+Обновление данных в источнике предусмотрено для ситуаций, когда необходимо обновить отображаемую геометрию на карте. Например, подрезать маршрут при движении по нему, без необходимости удалять источник из стиля. Это повлечет за собой каскадное удаление всех слоев, указывающих на данный источник, и добавление заново источника и всех слоев.
+
+Для обновления данных в формате GeoJSON используйте метод экземпляра `MapDataSource`
+```swift
+final public func setGeoJSON(_ geoJSON: String)
+```
+Для обновления данных в формате кодированной ломаной линии
+```swift
+final public func setEncodedPolyline(_ polyline: String)
+```
+
+## Создание слоя
+
+Слой описывает, как именно отображать геометрию источника. У каждого источника может быть несколько слоев. \
+Для создания слоя вы можете воспользоваться двумя подходами: создание из заранее заготовленного JSON 
+```swift
+final public class MapLayer : Identifiable {
+    public init(json: String) throws
+    ...
+}
+```
+так и собрать его в рантайме с помощью
+```swift
+final public class MapLayer : Identifiable {
+    ...
+    public init(
+        id: String,
+        sourceID: String,
+        paint: any MapsNativeSDK.PaintProperties,
+        layout: MapsNativeSDK.LayoutProperties = .default
+    ) throws
+    ...
+}
+```
+Где:
+* _id_ (`String`): Уникальный идентификатор слоя
+* _sourceID_ (`String`): Уникальный идентификатор источника, к которому будет применен данный слой
+* _paint_ (`any PaintProperties`): Параметры линии или заполнения (см. ниже)
+* _layout_ (`LayoutProperties`): Дополнительные параметры, общие как для линии, так и для заполнения.
+
+### PaintProperties
+Протокол для параметров линии или заполнения.
+```swift
+public protocol PaintProperties {
+    var type: MapsNativeSDK.RenderingType { get }
+}
+```
+
+Ему соответствуют:
+```swift
+public struct LinePaintProperties : MapsNativeSDK.PaintProperties {
+    public let lineColor: MapsNativeSDK.PaintColor
+    public let lineWidth: Double
+    public let lineOpacity: MapsNativeSDK.PaintOpacity
+    public let dashes: MapsNativeSDK.LineDashes?
+ 
+    public init(
+        lineColor: MapsNativeSDK.PaintColor = .hexcolor,
+        lineWidth: Double = 1.0,
+        lineOpacity: MapsNativeSDK.PaintOpacity = .value(1.0),
+        dashes: MapsNativeSDK.LineDashes? = nil
+    )
+}
+```
+Где:
+* _lineColor_ (`PaintColor`): цвет линии
+* _lineWidth_ (`Double`): ширина линии в поинтах
+* _lineOpacity_ (`Double`): прозрачность линии  в процентах (0.0 ... 1.0)
+* _dashes_ (`LineDashes?`): параметры шаблона штриховки линии
+
+А так же
+```swift
+public struct FillPaintProperties : MapsNativeSDK.PaintProperties {
+    public let fillColor: MapsNativeSDK.PaintColor
+    public let fillOpacity: MapsNativeSDK.PaintOpacity
+ 
+    public init(
+        fillColor: MapsNativeSDK.PaintColor = .hexcolor,
+        fillOpacity: MapsNativeSDK.PaintOpacity = .value(1.0)
+    )
+}
+```
+Где:
+* _fillColor_ (`PaintColor`): цвет заливки
+* _fillOpacity_ (`Double`): прозрачность заливки  в процентах (0.0 ... 1.0)
+
+Вспомогательные типы этих сущностей:
+### PaintColor
+```swift
+public enum PaintColor {
+    case uiColor(UIColor)
+    case source(propertiesField: String)
+    case hex(String)
+ 
+    public static let hexcolor = PaintColor.source(propertiesField: "hexcolor")
+}
+```
+В качестве источника данных для цвета линии вам доступны:
+1. Платформенный `UIColor`, обратите внимание, что `dynamicProvider` поддерживается, но не применяется автоматически при смене цветовой схемы устройства.
+2. `source(propertiesField: String)`: вы можете задать цвет в свойствах ( `properties` ) источника ( GeoJSON ). Ключи блока properties схемой GeoJSON не регламентированы, поэтому вам нужно указать по какому именно ключу искать значение цвета. Поддерживается запись в hex и hsl форматах.
+3. `hex(String)`: цвет в hex формате, вида `#RRGGBBAA`, где каждый канал имеет значение от 00 до FF
+4. `hexcolor` (Свойство типа): предустановленный вариант поиска цвета в источнике по ключу `hexcolor`
+
+### PaintOpacity
+```swift
+public enum PaintOpacity: Encodable, Sendable {
+    case value(Double)
+    case source(propertiesField: String)
+ 
+    public static let opacity = PaintOpacity.source(propertiesField: "opacity")
+}
+```
+В качестве источника данных прозрачности линии вам доступны:
+1. `value(Double)`: прямое указание значения в процентах (0.0 ... 1.0)
+2. `source(propertiesField: String)`: указание ключа в свойствах ( `properties` ) источника ( GeoJSON ). Значение должно быть указано в диапазоне от 0.0 до 1.0 включительно.
+3. `opacity` (Свойство типа): предустановленный вариант поиска цвета в источнике по ключу `opacity`
+
+### LineDashes
+```swift
+public struct LineDashes: Encodable {
+    public let dash: Double
+    public let gap: Double
+ 
+    public init(dash: Double, gap: Double)
+}
+```
+Настройки шаблона штриховки для линии, где:
+* _dash_ (`Double`): длина штриха, относительно ширины линии
+* _gap_ (`Double`): длина проблема, относительно ширины линии
+> Для указания верного значения длины штриха и пробела разделите желаемую длину штриха или пробела на ширину линии и укажите это значение.
+
+### LayoutProperties
+```swift
+public struct LayoutProperties {
+ 
+    public enum LineCap {
+        case butt
+        case round
+        case square
+    }
+ 
+    public enum LineJoin {
+        case bevel
+        case round
+        case miter
+    }
+ 
+    public enum Visibility {
+        case visible
+        case none
+    }
+ 
+    public let lineCap: MapsNativeSDK.LayoutProperties.LineCap
+    public let lineJoin: MapsNativeSDK.LayoutProperties.LineJoin
+    public let lineMiterLimit: Double?
+    public let lineRoundLimit: Double?
+    public let lineSortKey: Double?
+    public let visibility: MapsNativeSDK.LayoutProperties.Visibility
+ 
+    public init(
+        lineCap: MapsNativeSDK.LayoutProperties.LineCap = .butt,
+        lineJoin: MapsNativeSDK.LayoutProperties.LineJoin = .miter,
+        lineMiterLimit: Double? = nil,
+        lineRoundLimit: Double? = nil,
+        lineSortKey: Double? = nil,
+        visibility: MapsNativeSDK.LayoutProperties.Visibility = .visible
+    )
+ 
+    public static let `default`: MapsNativeSDK.LayoutProperties
+}
+```
+Где:
+* _lineCap_ (`LayoutProperties.LineCap`): Варианты окончания линии: `butt`  - квадратная точно на конце линии, `round` - закругленная  с радиусом за пределами линии, но центром строго на конце линии, `square` - квадратная, за пределами линии, строго на половину ширины линии.
+* _lineJoin_ (`LayoutProperties.LineJoin`): Варианты соединения линий: `bevel` - прямоугольное соединение, за конечной точкой, на расстоянии половины ширины линии; `round` - закругленное соединение, за конечной точной, радиусом в половину ширины линии и центром на конце линии; `miter` - остроугольное соединение, рисуется с внешними стронами за конечной точкой до момента встречи двух линий
+* _lineMiterLimit_ (`Double?`): используется только если `lineJoin == .miter` , для автоматического преобразования из `.miter` в `.bevel` 
+* _lineRoundLimit_ (`Double?`): используется только если `lineJoin == .round` , для автоматического преобразования из `.round` в `.miter` 
+* _lineSortKey_ (`Double?`): используется для переопределения zIndex
+* _visibility_ (`LayoutProperties.Visibility`): установка начальной видимости слоя, `.visible` - отображается, `.none`  - не отображается.
+
+> `default` (Свойство типа): аналогичен .init(), но статичен
+
+## Скрытие слоя
