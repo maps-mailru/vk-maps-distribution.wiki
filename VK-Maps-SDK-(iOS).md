@@ -360,3 +360,218 @@ struct ContentView: View {
 }
 ```
 
+# 6. Методы делегата карты
+
+Рассмотрим интерфейс протокола `MapViewDelegate`:
+```
+/// Interface, that MapView uses to inform its delegate about events on map
+@MainActor public protocol MapViewDelegate : AnyObject {
+ 
+    /// Tells the delegate that some error was throwed
+    ///
+    ///  - Parameter _ : The MapView instance
+    ///  - Parameter didFailWithError: Error's description
+    func mapView(_: MapsNativeSDK.MapView, didFailWithError error: any Error)
+ 
+    /// Tells the delegate that mode of mapView will change.
+    /// Use current method to edit logic of mode changing, such as remove some modes.
+    ///
+    /// - Parameter _ : The MapView instance
+    /// - Parameter mode: New mapView mode
+    ///
+    /// - Returns: Return MapMode, that will be setted
+    func mapView(_: MapsNativeSDK.MapView, willChangeModeTo nextMode: MapsNativeSDK.MapMode) -> MapsNativeSDK.MapMode
+ 
+    /// Tells the delegate that mode of mapView did change
+    ///
+    /// - Parameter _ : The MapView instance
+    /// - Parameter mode: New mapView mode
+    func mapView(_: MapsNativeSDK.MapView, didChangeModeTo mode: MapsNativeSDK.MapMode)
+ 
+    /// Tells the delegate that the mapView did receive a new event
+    ///
+    /// - Parameter _ : The MapView instance
+    /// - Parameter event: New MapEvent
+    func mapView(_: MapsNativeSDK.MapView, didReceiveEvent event: MapsNativeSDK.MapEvent)
+}
+```
+
+### 1. `func mapView(_: MapsNativeSDK.MapView, didFailWithError error: any Error)`
+Данный метод предназначен для сообщений об ошибках при работе SDK. В качестве типа ошибки используется тип `MapError`, являющийся перечислением:
+```
+public enum MapError : Error, CustomStringConvertible, LocalizedError {
+    case invalidArgument(message: String)
+    case invalidState(message: String)
+    case invalidStyle(message: String)
+    case invalidSource(message: String)
+    case invalidLayer(message: String)
+    case cancelled(message: String)
+}
+```
+где, в свою очередь:
+* `invalidArgument` используется для сообщений о недопустимых параметрах при вызове методов SDK, например при вызове `MapView.setZoomRange(minZoom:, maxZoom:)`, когда `minZoom` > `maxZoom`, т.e. логическая ошибка.
+* `invalidState` используется для сообщений о внутренних сбоях SDK, когда ядро SDK находится в неопределенном состоянии.
+* `invalidStyle` используется для сообщений об ошибках десериализации и валидации переданного стиля.
+* `invalidSource` используется для сообщений об ошибках десериализации и валидации переданного источника данных (`GeoJSON` или `encoded polyline`).
+* `invalidLayer` используется для сообщений об ошибках десериализации и валидации переданных правил отрисовки источников данных. Например, не указан `id` источника (`Source`).
+* `cancelled` не является ошибкой как таковой, однако в некоторых пользовательских сценариях бывает полезно узнать о том, что пользователь отменил какое-либо действие с картой. Например перешел на экран с картой и тут же ее закрыл.
+
+### 2. `func mapView(_: MapsNativeSDK.MapView, willChangeModeTo nextMode: MapsNativeSDK.MapMode) -> MapsNativeSDK.MapMode`
+Данный метод предназначен для управления логикой переключения режимов следования за позицией пользователя, которую необходимо передавать в карту (при необходимости отображения позиции пользователя в каждом конкретном случае) через метод `mapView.userPointer.setCurrentLocaition(...)`.
+
+Рассмотрим сами режимы следования:
+```
+public enum MapMode: Equatable {
+    case free
+    case followLocation
+    case followBearingAndLocation
+}
+```
+* режим `free` - карта не следует ни за позицией пользователя, ни за направлением по сторонам света.
+* режим `followLocation` - карта следует за позицией пользователя, размещая указатель текущей позиции по центру экрана, если иное не задано параметрами смещения, но не следует за направлением пользователя по сторонам света.
+* режим `followBearingAndLocation` - карта следует за позицией и направлением пользователя по сторонам света, автоматически смещаясь на нужное расстояние в зависимости от уровня зума, и поворачиваясь на нужный угол. Режим удобен для реализации навигационных сценариев.
+
+Как следствие, конкретно ваш пользовательский сценарий может не подразумевать наличие какого-то из режимов, например вам всегда нужен режим `free`:
+```
+func mapView(_: MapView, willChangeModeTo nextMode: MapMode) -> MapMode {
+    .free
+}
+```
+
+Или, наоборот, всегда режим полного следования:
+```
+func mapView(_: MapView, willChangeModeTo nextMode: MapMode) -> MapMode {
+    .followBearingAndLocation
+}
+```
+
+Или, в особых случаях, нужно пропустить режим неполного следования:
+```
+func mapView(_: MapView, willChangeModeTo nextMode: MapMode) -> MapMode {
+    guard mapShouldSkipFollowMode else { return nextMode }
+    return nextMode == .followLocation ? .followBearingAndLocation : .free
+}
+```
+где `mapShouldSkipFollowMode` - любой флаг вашей логики, сообщающий о необходимости такого сценария.
+
+### 3. `func mapView(_: MapsNativeSDK.MapView, didChangeModeTo mode: MapsNativeSDK.MapMode)`
+Данный метод сообщает на какой режим переключилась карта в результате действий пользователя или вашей логики.
+
+### 4. `func mapView(_: MapsNativeSDK.MapView, didReceiveEvent event: MapsNativeSDK.MapEvent)`
+Данный метод предназначен для обратной связи с ядром SDK при работе с картой.
+
+**ВАЖНО**: Вызовы данного метода будут происходить на каждый кадр отрисовки карты, если на карте что-то изменилось. Например, карту сдвинул пользователь или вы вызвали метод `mapView.camera.flyTo(...)`. Вызовы производятся синхронно, поэтому не размещайте сколь-либо тяжелую логику в данном методе в потоке вызова. Используйте для этого отдельный поток или очередь.
+
+Рассмотрим возможные события:
+```
+public enum MapEvent : Sendable {
+ 
+    /// Camera did move to new position
+    ///
+    /// - Parameter state: State of the new camera position
+    /// - Parameter reason: Reason of the camera moving
+    /// - Parameter phase: Phase of the camera moving
+    case cameraDidMove(state: MapsNativeSDK.MapEvent.CameraPosition, reason: MapsNativeSDK.MapEvent.CameraMovingReason, phase: MapsNativeSDK.MapEvent.CameraMovingPhase)
+ 
+    case markerDidSelect(id: UInt32, coordinates: MapsNativeSDK.MapEvent.EventCoordinates)
+ 
+    case platformMarkerDidSelect(id: String)
+ 
+    case mapFeatureDidSelect(details: MapsNativeSDK.MapEvent.MapFeatureDetails)
+ 
+    case geoJsonFeatureDidSelect(details: MapsNativeSDK.MapEvent.GeoJSONFeatureDetails)
+ 
+    /// User did tap on the Map
+    case tap(coordinates: MapsNativeSDK.MapEvent.EventCoordinates)
+ 
+    /// User did long tap on the Map
+    case longTap(coordinates: MapsNativeSDK.MapEvent.EventCoordinates)
+ 
+    /// MapView did show the Map on the screen
+    case mapDidShow
+ 
+    /// Map did apply new style
+    case styleDidSet
+ 
+    /// Map did update current style
+    case styleDidUpdate
+}
+```
+* `cameraDidMove` - событие о перерисовке кадра, в виду значительного количества подробностей данного события
+его описание вынесено в отдельный [раздел](https://confluence.vk.team/pages/viewpage.action?pageId=1231596586).
+*  `markerDidSelect` - событие нажатия пользователем на маркер, добавленный через метод `mapView.overlay.addMarker(_:Marker)`
+Событие содержит:
+_id_ (`UInt32`): уникальный идентификатор маркера, который вы назначаете самостоятельно.
+_coordinates_ (`EventCoordinates`): координаты касания экрана пользователем:
+```
+public struct EventCoordinates: Sendable {
+    public let geoCoordinates: Coordinates
+    public let uiCoordinates: CGPoint
+}
+```
+```
+public struct Coordinates : Codable, Equatable, Hashable, Sendable {
+    public init(lng: Double, lat: Double)
+    public let lng: Double
+    public let lat: Double
+}
+```
+Где _uiCoordinates_ (`CGPoint`) измеряются в поинтах (как и все остальное в iOS), а не в пикселях.
+* `platformMarkerDidSelect` - событие нажатия пользователем на маркер, добавленный через метод `mapView.overlay.addPlatformMarker(_:PlatformMarker)`
+Событие содержит:
+_id_ (`String`): уникальный идентификатор маркера, который вы назначаете самостоятельно.
+
+**ВАЖНО**:  API работы с платформенными маркерами переведено в устаревшее состояние (deprecated), позднее оно будет удалено.
+* `mapFeatureDidSelect` - событие нажатия пользователем на точку интереса (POI), информация о которой содержится в тайлах.
+Событие содержит:
+_details_ (`MapFeatureDetails`): 
+```
+public struct MapFeatureDetails: Sendable {
+    public let refId: String
+    public let isLongTap: Bool
+    public let coordinates: EventCoordinates
+}
+```
+Где:\
+_refId_ (`String`): уникальный идентификатор данной точки интереса, с помощью которого можно получить дополнительную информацию через запрос к публичному  web api по адресу: [https://maps.vk.com/api/search?q=refId](https://maps.vk.com/api/search?q=refId.). Подробная информация доступна в [отдельном разделе](https://dev.vk.com/ru/vkmaps/search-and-geocoding/geocoding).\
+_isLongTap_ (`Bool`): флаг длительного нажатия на точку интереса (POI)\
+_coordinates_ (`EventCoordinates`): координаты касания экрана пользователем, аналогичные описаным в пункте `markerDidSelect`
+
+* `geoJsonFeatureDidSelect` - событие нажатия пользователем на добавленный вами источник данных в формате `GeoJSON` (линия, полилиния, полигон, мультиполигон), если при создании источника (`MapDataSource`) вы установили параметр `receiveTapEvents` в `true`.
+Событие содержит:
+_details_ (`GeoJSONFeatureDetails`):
+```
+public struct GeoJSONFeatureDetails: Sendable {
+    public let geoJsonSourceId: String
+    public let featureId: UInt64
+    public let isLongTap: Bool
+    public let coordinates: EventCoordinates
+}
+```
+Где:\
+_geoJsonSourceId_ (`String`): уникальный идентификатор источника (`MapDataSource`), который вы назначаете самостоятельно.\
+_featureId_ (`UInt64`):  уникальный идентификатор составной части (`FeatureCollection`) источника, согласно спецификации `GeoJSON` (https://datatracker.ietf.org/doc/html/rfc7946#section-3.2). \
+_isLongTap_ (`Bool`): флаг длительного нажатия на источник (`MapDataSource`). \
+_coordinates_ (`EventCoordinates`): координаты касания экрана пользователем, аналогичные описаным в пункте `markerDidSelect` \
+
+*  `tap` - событие одиночного нажатия пользователем на карту, если при этом пользователь не попал в маркер, точку интереса или добавленный вами источник
+Событие содержит:
+_coordinates_ (`EventCoordinates`): координаты касания экрана пользователем, аналогичные описаным в пункте `markerDidSelect`
+
+* `longTap` - событие длительного нажатия пользователем на карту, если при этом пользователь не попал в маркер, точку интереса или добавленный вами источник
+Событие содержит:
+_coordinates_ (`EventCoordinates`): координаты касания экрана пользователем, аналогичные описаным в пункте `markerDidSelect`
+
+* `mapDidShow` - ядро SDK отравляет данное событие при первой отрисовке данных на карте. На данное событие можно ориентироваться, например, при нестабильной сети, чтобы показать пользователю полностью готовую карту, убрав размещенный поверх нее плейсхолдер.
+
+* `styleDidSet` - ядро SDK отправляет данное событие, когда вы устанавливаете новый (с логической точки зрения) стиль посредством метода `mapView.setStyle(_:MapStyle)`.
+
+* `styleDidUpdate` - ядро SDK отправляет данное событие, когда вы изменяете текущий стиль карты, полученный из свойства mapView.style и применяете его изменения через `mapView.setStyle(_:MapStyle)`, пример:
+```
+guard let styleToUpdate = mapView.style else { return }
+layersToRemove.forEach(styleToUpdate.removeLayer)
+sourcesToRemove.forEach(styleToUpdate.removeSource)
+try sourcesToAdd.forEach(styleToUpdate.addSource)
+try layersToAdd.forEach(styleToUpdate.addLayer)
+mapView.setStyle(styleToUpdate)
+```
