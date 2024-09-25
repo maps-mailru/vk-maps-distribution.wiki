@@ -1516,16 +1516,125 @@ for marker in markers {
 
 Документ стиля — это объект JSON с определенным корневым уровнем и вложенными свойствами.
 
-В качестве схемы мы используем спецификацию стиля от [MapLibre](https://maplibre.org/maplibre-style-spec/)
+В качестве схемы мы используем спецификацию стиля от [MapLibre](https://maplibre.org/maplibre-style-spec/) \
 Список реализованных фич спецификации предоставляется по запросу.
 
 SDK предоставляет несколько предустановленных стилей:
-<img width="303" alt="image" src="https://github.com/user-attachments/assets/c905910e-c138-42ac-97fe-f4790c81b025">
-<img width="301" alt="image" src="https://github.com/user-attachments/assets/d078c013-ae06-4bdd-97e6-00dc6f03b87f">
-<img width="301" alt="image" src="https://github.com/user-attachments/assets/cd83d19e-506e-48f4-a694-b57e4b99475b">
-<img width="300" alt="image" src="https://github.com/user-attachments/assets/d28bceb6-c85d-4dc5-bb5b-44eb092dc7bf">
-<img width="299" alt="image" src="https://github.com/user-attachments/assets/c5034fb6-cb5a-4a4d-a7c4-cedbbccbe52b">
-<img width="300" alt="image" src="https://github.com/user-attachments/assets/f58eaa55-c6a9-41df-bb2d-f4642bc0b6be">
-<img width="301" alt="image" src="https://github.com/user-attachments/assets/b21f1ba9-7577-43de-b42d-b71316b51f0d">
-<img width="303" alt="image" src="https://github.com/user-attachments/assets/42727111-e3a2-4e51-9694-5116f242b976">
+<table>
+<tr>
+<th>Основной светлый (.main)</th>
+<th>Основной тёмный (.dark)</th>
+<th>Упрощенный светлый (.simple)</th>
+<th>Упрощенный темный (.simpleDark)</th>
+</tr>
+<tr>
+<td><img width="300" alt="image" src="https://github.com/user-attachments/assets/c905910e-c138-42ac-97fe-f4790c81b025"></td>
+<td><img width="300" alt="image" src="https://github.com/user-attachments/assets/d078c013-ae06-4bdd-97e6-00dc6f03b87f"></td>
+<td><img width="300" alt="image" src="https://github.com/user-attachments/assets/cd83d19e-506e-48f4-a694-b57e4b99475b"></td>
+<td><img width="300" alt="image" src="https://github.com/user-attachments/assets/d28bceb6-c85d-4dc5-bb5b-44eb092dc7bf"></td>
+</tr>
+<tr>
+<th>Навигационный светлый (.navigationMain)</th>
+<th>Навигационный темный (.navigationDark)</th>
+<th>Светло-серый (.grayLight)</th>
+<th>Пустой (let style = MapStyle())</th>
+</tr>
+<tr>
+<td><img width="300" alt="image" src="https://github.com/user-attachments/assets/c5034fb6-cb5a-4a4d-a7c4-cedbbccbe52b"></td>
+<td><img width="300" alt="image" src="https://github.com/user-attachments/assets/f58eaa55-c6a9-41df-bb2d-f4642bc0b6be"></td>
+<td><img width="300" alt="image" src="https://github.com/user-attachments/assets/b21f1ba9-7577-43de-b42d-b71316b51f0d"></td>
+<td><img width="300" alt="image" src="https://github.com/user-attachments/assets/42727111-e3a2-4e51-9694-5116f242b976"></td>
+</tr>
+</table>
 
+Все они (за исключением пустого) отличаются в деталях: в навигационных ярче дороги, в основных больше POI на низких зумах, простые и серый для размещения собственных гео объектов на карте, чтобы основной акцент был на них.
+
+За выбор предустановленного стиля отвечает enum `MapPredefinedStyle`, значения которого вы можете передать в конфигурацию MapView c помощью инициализатора
+```swift
+   /// Map configuration with predefined style
+   ///
+   /// - Parameters:
+   ///     - center: Coordinates of map's center
+   ///     - zoom: Initial zoom
+   ///     - predefinedStyle: Predefined style for map
+   ///     - selectFeatures: Enabling or disabling features (points of interests) selection
+   ///     - markersOverlap: Control overlap between markers and features
+   ///     - cameraMode: Mode of camera.
+   public init(
+       center: MapsNativeSDK.Coordinates,
+       zoom: Double, predefinedStyle
+       predefinedStyle: MapsNativeSDK.MapPredefinedStyle,
+       selectFeatures: MapsNativeSDK.FeaturesSelectionMode = .none,
+       locale: String = "ru",
+       markersOverlap: MapsNativeSDK.MarkersOverlapMode = .enabled,
+       cameraMode: MapsNativeSDK.MapConfiguration.CameraMode = .perspective
+   )
+```
+в параметре `predefinedStyle`
+```
+let config = MapConfiguration(center: Coordinates(lng: 0, lat: 40), zoom: 10, predefinedStyle: .grayLight)
+mapView = MapView(configuration: config)
+mapView.delegate = self
+```
+
+Для runtime создания своего собственного стиля следует создать пустой стиль:
+```swift
+let style = MapStyle()
+```
+Наполнить его источниками и слоями
+```swift
+let geoJSON = """
+{
+  "type": "FeatureCollection",
+  "features": [ ... ]
+}
+"""
+let source = try MapDataSource(id: "myDataSource", json: geojson, receiveTapEvents: false)
+let layer = try MapLayer(id: "myLayer", sourceID: "myDataSource", paint: LinePaintProperties(), layout: LayoutProperties())
+ 
+try style.addSource(source)
+try style.addLayer(layer)
+```
+После чего передать в MapView в качестве начальной конфигурации
+```swift
+let config = MapConfiguration(center: Coordinates(lng: 0, lat: 40), zoom: 10, style: style)
+mapView = MapView(configuration: config)
+mapView.delegate = self
+```
+Либо переключить экземпляр `MapView` на новый стиль
+```swift
+mapView.setStyle(style)
+```
+Для использования заранее заготовленного собственно стиля следует передать его в сыром виде (`String`) в конфигурацию:
+```swift
+let config = MapConfiguration(center: Coordinates(lng: 0, lat: 40), zoom: 10, customStyle: <String>)
+mapView = MapView(configuration: config)
+mapView.delegate = self
+```
+Либо переключить экземпляр `MapView` на новый стиль
+```swift
+Task {
+    let style = try await MapStyle(json: <String>)
+    await mapView.setStyle(style)
+}
+```
+Дополнительно доступна возможность загрузки `JSON` из файловой системы по `URL`
+```swift
+Task {
+    guard let url = Bundle.main.url(forResource: "mystyle", withExtension: "json") else { return }
+    let style = try await MapStyle(url: url)
+    await mapView.setStyle(style)
+}
+```
+Поскольку изначально стиль - это текст, а в любом тексте возможны ошибки и опечатки, инициализаторы `MapStyle`, `MapDataSource` и `MapLayer` могут вернуть ошибку и причину её возникновения.
+```swift
+public enum MapError : Error, CustomStringConvertible, LocalizedError {
+    case invalidArgument(message: String)
+    case invalidState(message: String)
+    case invalidStyle(message: String)
+    case invalidSource(message: String)
+    case invalidLayer(message: String)
+    case cancelled(message: String)
+    case currentPositionNotSet
+}
+```
