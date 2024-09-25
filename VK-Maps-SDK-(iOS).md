@@ -96,7 +96,7 @@ CoreNativeLogger.default.setLevel(level: .warning)
 
 # 4. Расширенные настройки конфигурации SDK
 Рассмотрим подробно все параметры, которые возможно указать при начальном конфигурировании SDK.
-```
+```swift
 @discardableResult
 static func setup (
     baseURL: String = "https://maps.vk.com/",
@@ -128,7 +128,7 @@ static func setup (
 # 5. Добавление карты на экран
 Основным интерфейсом карты является класс `MapsNativeSDK.MapView`.\
 Для создания экземпляра карты вы должны использовать следующий инициализатор:
-```
+```swift
 @MainActor
 init(
     frame: CGRect = .zero,
@@ -139,7 +139,7 @@ init(
 **ВАЖНО**: совместимость с Swift 6 не гарантируется, но будет добавлена позже.
 
 Рассмотрим простой пример на базе `SwiftUI`:
-```
+```swift
 import CoreBridge
 import CoreSwiftBridge
 import MapsNativeSDK
@@ -205,7 +205,7 @@ struct ContentView: View {
 
 Для создания экземпляра карты вам необходимо передать начальную конфигурацию этого экземпляра.
 В данном примере используется один из возможных инициализаторов типа `MapConfiguration`:
-```
+```swift
 init(
     center: Coordinates,
     zoom: Double,
@@ -228,7 +228,7 @@ init(
 Очевидно что в п.п.1-2 что-то может пойти не так при загрузке данных по сети, о чем вы можете узнать как из сообщений `MapsSDKLoggerDelegate`
 
 так, реализовав метод делегата `MapViewDelegate.mapView(_:, didFailWithError:)`
-```
+```swift
 extension StateModel: MapViewDelegate {
     func mapView(_: MapView, didFailWithError error: any Error) {
         guard let error = error as? MapError else { return }
@@ -253,7 +253,7 @@ extension StateModel: MapViewDelegate {
 ```
 
 не забыв при этом назначить делегата экземпляру `MapView`:
-```
+```swift
 func onAppear() {
         let config = MapConfiguration(center: Coordinates(lng: 0, lat: 40), zoom: 10, predefinedStyle: .main)
         mapView = MapView(configuration: config)
@@ -262,7 +262,7 @@ func onAppear() {
 ```
 
 Однако обработка событий делегата неудобна с точки зрения реакции на возможную проблему в моменте, поэтому попробуем усовершенствовать пример создания экземпляра карты:
-```
+```swift
 final class StateModel: ObservableObject, @unchecked Sendable {
     @Published private(set) var mapView: MapView?
     init() {
@@ -312,7 +312,7 @@ struct ContentView: View {
 
 Также бывают случаи, когда было бы гораздо удобнее произвести создание экземпляра карты сразу в конструкторе какой-либо сущности. Например, отображение участка карты с предварительно заполненным кешем тайлов и локальным стилем, чтобы исключить сетевые соединения полностью для участка карты.
 Для этих целей стоит использовать следующий инициализатор `MapConfiguration`:
-```
+```swift
 init(
     center: Coordinates,
     zoom: Double,
@@ -325,7 +325,7 @@ init(
 ```
 
 Пример реализации:
-```
+```swift
 final class StateModel: ObservableObject {
     let mapView: MapView
      
@@ -363,7 +363,7 @@ struct ContentView: View {
 # 6. Методы делегата карты
 
 Рассмотрим интерфейс протокола `MapViewDelegate`:
-```
+```swift
 /// Interface, that MapView uses to inform its delegate about events on map
 @MainActor public protocol MapViewDelegate : AnyObject {
  
@@ -398,7 +398,7 @@ struct ContentView: View {
 
 ### 1. `func mapView(_: MapsNativeSDK.MapView, didFailWithError error: any Error)`
 Данный метод предназначен для сообщений об ошибках при работе SDK. В качестве типа ошибки используется тип `MapError`, являющийся перечислением:
-```
+```swift
 public enum MapError : Error, CustomStringConvertible, LocalizedError {
     case invalidArgument(message: String)
     case invalidState(message: String)
@@ -420,7 +420,7 @@ public enum MapError : Error, CustomStringConvertible, LocalizedError {
 Данный метод предназначен для управления логикой переключения режимов следования за позицией пользователя, которую необходимо передавать в карту (при необходимости отображения позиции пользователя в каждом конкретном случае) через метод `mapView.userPointer.setCurrentLocaition(...)`.
 
 Рассмотрим сами режимы следования:
-```
+```swift
 public enum MapMode: Equatable {
     case free
     case followLocation
@@ -432,21 +432,21 @@ public enum MapMode: Equatable {
 * режим `followBearingAndLocation` - карта следует за позицией и направлением пользователя по сторонам света, автоматически смещаясь на нужное расстояние в зависимости от уровня зума, и поворачиваясь на нужный угол. Режим удобен для реализации навигационных сценариев.
 
 Как следствие, конкретно ваш пользовательский сценарий может не подразумевать наличие какого-то из режимов, например вам всегда нужен режим `free`:
-```
+```swift
 func mapView(_: MapView, willChangeModeTo nextMode: MapMode) -> MapMode {
     .free
 }
 ```
 
 Или, наоборот, всегда режим полного следования:
-```
+```swift
 func mapView(_: MapView, willChangeModeTo nextMode: MapMode) -> MapMode {
     .followBearingAndLocation
 }
 ```
 
 Или, в особых случаях, нужно пропустить режим неполного следования:
-```
+```swift
 func mapView(_: MapView, willChangeModeTo nextMode: MapMode) -> MapMode {
     guard mapShouldSkipFollowMode else { return nextMode }
     return nextMode == .followLocation ? .followBearingAndLocation : .free
@@ -463,7 +463,7 @@ func mapView(_: MapView, willChangeModeTo nextMode: MapMode) -> MapMode {
 **ВАЖНО**: Вызовы данного метода будут происходить на каждый кадр отрисовки карты, если на карте что-то изменилось. Например, карту сдвинул пользователь или вы вызвали метод `mapView.camera.flyTo(...)`. Вызовы производятся синхронно, поэтому не размещайте сколь-либо тяжелую логику в данном методе в потоке вызова. Используйте для этого отдельный поток или очередь.
 
 Рассмотрим возможные события:
-```
+```swift
 public enum MapEvent : Sendable {
  
     /// Camera did move to new position
@@ -503,13 +503,13 @@ public enum MapEvent : Sendable {
 Событие содержит:
 _id_ (`UInt32`): уникальный идентификатор маркера, который вы назначаете самостоятельно.
 _coordinates_ (`EventCoordinates`): координаты касания экрана пользователем:
-```
+```swift
 public struct EventCoordinates: Sendable {
     public let geoCoordinates: Coordinates
     public let uiCoordinates: CGPoint
 }
 ```
-```
+```swift
 public struct Coordinates : Codable, Equatable, Hashable, Sendable {
     public init(lng: Double, lat: Double)
     public let lng: Double
@@ -525,7 +525,7 @@ _id_ (`String`): уникальный идентификатор маркера,
 * `mapFeatureDidSelect` - событие нажатия пользователем на точку интереса (POI), информация о которой содержится в тайлах.
 Событие содержит:
 _details_ (`MapFeatureDetails`): 
-```
+```swift
 public struct MapFeatureDetails: Sendable {
     public let refId: String
     public let isLongTap: Bool
@@ -540,7 +540,7 @@ _coordinates_ (`EventCoordinates`): координаты касания экра
 * `geoJsonFeatureDidSelect` - событие нажатия пользователем на добавленный вами источник данных в формате `GeoJSON` (линия, полилиния, полигон, мультиполигон), если при создании источника (`MapDataSource`) вы установили параметр `receiveTapEvents` в `true`.
 Событие содержит:
 _details_ (`GeoJSONFeatureDetails`):
-```
+```swift
 public struct GeoJSONFeatureDetails: Sendable {
     public let geoJsonSourceId: String
     public let featureId: UInt64
@@ -567,7 +567,7 @@ _coordinates_ (`EventCoordinates`): координаты касания экра
 * `styleDidSet` - ядро SDK отправляет данное событие, когда вы устанавливаете новый (с логической точки зрения) стиль посредством метода `mapView.setStyle(_:MapStyle)`.
 
 * `styleDidUpdate` - ядро SDK отправляет данное событие, когда вы изменяете текущий стиль карты, полученный из свойства mapView.style и применяете его изменения через `mapView.setStyle(_:MapStyle)`, пример:
-```
+```swift
 guard let styleToUpdate = mapView.style else { return }
 layersToRemove.forEach(styleToUpdate.removeLayer)
 sourcesToRemove.forEach(styleToUpdate.removeSource)
@@ -577,7 +577,7 @@ mapView.setStyle(styleToUpdate)
 ```
 
 # 7. Событие cameraDidMove
-```
+```swift
 case cameraDidMove(
     state: MapsNativeSDK.MapEvent.CameraPosition,
     reason: MapsNativeSDK.MapEvent.CameraMovingReason,
@@ -585,7 +585,7 @@ case cameraDidMove(
 )
 ```
 * `state` - текущее состояние камеры
-```
+```swift
 public struct CameraPosition : Sendable {
     public let zoom: Double
     public let bearing: Double
@@ -604,7 +604,7 @@ _pitch_ (`Double`): текущий угол наклона карты (2.5D пр
 _center_ (`Coordinates`): географические координаты текущего центра карты. Если карта отображается на весь экран, то совпадает с центром экрана.
 
 _bounds_ (`MapBounds`): географические координаты юго-западного и северо-восточного углов карты (нижний левый угол и правый верхний, если `bearing` равен нулю)
-```
+```swift
 public struct MapBounds : Codable, Equatable, Sendable {
     public init(southwest: MapsNativeSDK.Coordinates, northeast: MapsNativeSDK.Coordinates)
     public let southwest: MapsNativeSDK.Coordinates
@@ -613,7 +613,7 @@ public struct MapBounds : Codable, Equatable, Sendable {
 ```
 
 * `reason` - причина по которой произошло изменение состояния камеры (перерисовка кадра)
-```
+```swift
 public enum CameraMovingReason : @unchecked Sendable {
  
         /// The camera moved due to a user gesture
@@ -643,7 +643,7 @@ public enum CameraMovingReason : @unchecked Sendable {
 `followMode` - карта перешла или находится в режиме следования за позицией пользователя.
 
 `control (element: MapsNativeSDK.MapEvent.Control)` - пользователь взаимодействовал с каким-то из штатных контролов карты, с указанием с каким именно. 
-```
+```swift
 public enum Control : Sendable {
         case zoomButtons
         case currentLocation
@@ -663,7 +663,7 @@ public enum Control : Sendable {
 `custom (reason: Any)` - описанные выше причины не всегда позволяют разграничить все возможные пользовательские сценарии, вы можете указать свою собственную причину, будь то какой-то примитив, типа строки или числа, или же состояние какого-нибудь конечного автомата в вашей логике.
 
 * `phase` - этапы изменения состояния камеры
-```
+```swift
 public enum CameraMovingPhase : Int, Sendable {
     /// Animation has begun
     case began 
@@ -692,7 +692,7 @@ public enum CameraMovingPhase : Int, Sendable {
 
 
 Управление отображением компаса:
-```
+```swift
 mapView.showsCompass = true // включить
 mapView.showsCompass = false // выключить
 ```
@@ -705,7 +705,7 @@ mapView.showsCompass = false // выключить
 <img width="301" alt="image" src="https://github.com/user-attachments/assets/a72ce339-a117-49b3-97a8-8180abe303d1">
 
 Управление отображением:
-```
+```swift
 mapView.showsZoomButtons = true // включить
 mapView.showsZoomButtons = false // выключить
 ```
@@ -717,14 +717,14 @@ mapView.showsZoomButtons = false // выключить
 <img width="300" alt="image" src="https://github.com/user-attachments/assets/ff540b34-4707-4aa8-95c9-157c0e8539ad">
 
 Управление отображением:
-```
+```swift
 mapView.isCurrentLocationButtonVisible = true // включить
 mapView.isCurrentLocationButtonVisible = false // выключить
 ```
 По умолчанию кнопка отображается.
 
 **ВАЖНО**: в SDK предусмотрен публичный метод, который вызывает эта кнопка. Как следствие, вы можете нарисовать абсолютно любую кнопку и использовать вызов
-```
+```swift
 mapView.onTapCurrentLocationButton()
 ```
 который будет запускать штатную цепочку событий
@@ -736,7 +736,7 @@ mapView.onTapCurrentLocationButton()
 На данной иллюстрации ее контур специально выделен красным для понимания где она и какого размера. В реальности она невидима.
 
 Управление включением:
-```
+```swift
 mapView.isZoomScrollAreaEnabled = true // включить
 mapView.isZoomScrollAreaEnabled = false // выключить
 ```
@@ -750,7 +750,7 @@ mapView.isZoomScrollAreaEnabled = false // выключить
 <img width="302" alt="image" src="https://github.com/user-attachments/assets/4d9df2ff-0e3f-41cd-9574-0f1868b5a566"><img width="302" alt="image" src="https://github.com/user-attachments/assets/82ba160c-3617-44c9-a870-d06d4a8075ea">
 
 Для логотипа доступны несколько настроек:
-```
+```swift
 mapView.logoAlignment = .bottomRight // правый нижний угол, по умолчанию
 mapView.logoAlignment = .bottomLeft // левый нижний угол
 mapView.logoAlignment = .topLeft // верхний левый угол
@@ -758,13 +758,13 @@ mapView.logoAlignment = .topRight // верхний правый угол
 ```
 
 Логотип может игнорировать `safeArea` (по умолчанию учитывает)
-```
+```swift
 mapView.logoIgnoresSafeArea = true // игнорировать
 mapView.logoIgnoresSafeArea = false // учитывать, по умолчанию
 ```
 
 Логотипу можно добавить дополнительные отступы от краев экрана
-```
+```swift
 mapView.logoInsets = MapEdgeInsets(top: 10, left: 20, bottom: 30, right: 40)
 ```
 
