@@ -1300,3 +1300,212 @@ mapView.camera.bearingInertiaRate = .zero // инерция выключена
 ```
 > Ядро SDK оперирует значениями угла в радианах в секунду, однако для вашего удобства в качестве значения используется стандартный тип `Angle`, где вы можете задать угол как в градусах `.degress`, так и в радианах `.radians`
 
+# 10. Управление отображением текущей позиции пользователя
+Отображение текущей позиции пользователя на карте можно разбить на три этапа:
+* Координаты
+* Направление
+* Погрешность координат
+
+Все методы и свойства по управлению отображением текущей позиции консолидированы в свойстве `mapView.userPointer`
+
+Для установки значений используйте один из перегруженных методов `setCurrentLocation`:
+```swift
+/// Set coordinates, bearing and accuracy of the user pointer.
+///
+/// - Parameters:
+///   - coordinates: Coordinates of user pointer on the map. Pass `nil` to remove marker from the map.
+///   - bearing: Bearing of user pointer in degrees. Pass `nil` to hide the bearing indicator.
+///   Positive bearing value rotate the marker clockwise, negative angles rotate it counterclockwise.
+///   - accuracy: Accuracy of user pointer in meters. Pass `nil` to hide the accaracy indicator.
+///   - animationDuration: Duration of user pointer moving animation. Pass `nil` to disable animation.
+///   Default value is `nil` (animation is disabled).
+@MainActor final public func setCurrentLocation(
+    coordinates: MapsNativeSDK.Coordinates?,
+    bearing: Double?,
+    accuracy: Double?,
+    animationDuration: Double? = nil
+)
+ 
+/// Set coordinates and accuracy of the user pointer
+///
+/// - Parameters:
+///   - coordinates: Coordinates of user pointer on the map. Pass `nil` to remove marker from the map.
+///   - accuracy: Accuracy of user pointer in meters. Pass `nil` to hide the accaracy indicator.
+///   - animationDuration: Duration of user pointer moving animation. Pass `nil` to disable animation.
+///   Default value is `nil` (animation is disabled).
+@MainActor final public func setCurrentLocation(
+    coordinates: MapsNativeSDK.Coordinates?,
+    accuracy: Double?,
+    animationDuration: Double? = nil
+)
+ 
+/// Set bearing of the user pointer.
+///
+/// - Parameters:
+///   - bearing: Bearing of user pointer in degrees. Pass `nil` to remove marker from the map.
+///   Positive bearing value rotate the marker clockwise, negative - rotate it counterclockwise.
+///   - animationDuration: Duration of user pointer moving animation. Pass `nil` to disable animation
+///   Default value is `nil` (animation is disabled).
+@MainActor final public func setCurrentLocation(
+    bearing: Double?,
+    animationDuration: Double? = nil
+)
+```
+Где:
+* _coordinates_ (`Coordinates?`) - координаты положения пользователя, передача `nil` в качестве значения выключит отображение позиции пользователя
+* _bearing_ (`Double?`) - угол, в градусах, направления пользователя, значение 0.0 - направление на север, значение `nil` выключит отображение направления
+* _accuracy_ (`Double?`) - погрешность координат в метрах, значение `nil` выключит отображение круга погрешности координат
+* _animationDuration_ (`Double?`) - длительность анимации изменения указателя/перемещения в новые координаты, передача `nil` - без анимации.
+
+> Примечание: в сценариях отображения позиции пользователя в реальном времени на карте (например при навигации) не используйте значение длительности анимации в 1 секунду, несмотря на то, что штатный датчик GPS в устройствах Apple работает на частоте в 1Гц. Вместо этого расчитывайте в рантайме время между вызовами от делегата `CoreLocation` и указывайте именно его. Анимация перемещения в таком случае будет непрерывной для пользователя, т.к. фактическое время будет колебаться в диапазоне от 0.9 до 1.2 секунды.
+
+В свойствах `mapView.userPointer` вам будут доступны последние переданные значения
+```swift
+/// Current accuracy in meters of the user pointer position
+@MainActor final public var accuracy: Double? { get }
+ 
+/// Current bearing in degrees of the user pointer
+///
+/// A positive degrees value indicates that the marker is rotated clockwise relative to the north direction
+/// If the value is negative, reverse logic is used.
+@MainActor final public var bearing: Double? { get }
+ 
+/// Current coordinates of the user pointer
+@MainActor final public var coordinates: MapsNativeSDK.Coordinates? { get }
+```
+
+А также общий флаг - отображается ли в данный момент указатель позиции пользователя
+```swift
+/// Get visibility of the user pointer
+@MainActor final public var isVisible: Bool { get }
+```
+
+# 11. Управление оверлеями
+## Статичные маркеры
+
+В общем случае для добавления на карту статичного маркера (картинки) через код вам потребуется:
+* Подготовить саму картинку.
+* Добавить картинку в стиль, назначив ей идентификатор.
+* Описать структуру данных Marker, назначив идентификатор маркеру и указав id картинки из стиля.
+* Добавить маркер на карту.
+
+### Подготовка картинки
+Для того, чтобы картинка отображалась пиксель в пиксель, без ресайза и интерполяции, плотность пикселей картинки должна совпадать с плотностью пикселей экрана: 1х, 2х и 3х. Для решения этой задачи в SDK добавлена поддержка `SVG` (**S**calable **V**ector **G**raphics).
+```swift
+guard let style = mapView.style,
+      let overlayURL = Bundle.main.url(forResource: "marker", withExtension: "svg"),
+      let overlayData = try? String(contentsOf: overlayURL)
+else { return }
+do {
+     try style.addImage(iconID: "myMarkerImage", svgData: overlayData, scale: UIScreen.main.scale, size: .zero)
+     mapView.setStyle(style)
+} catch {
+     print(error.localizedDescription)
+}
+```
+> Помимо SVG вы также может использовать системный `CGImage` (рекомендуется) или `PNG` в сыром виде.
+
+### Добавление картинки в стиль
+В примере использован метод стиля:
+```swift
+/// Add image to runtime texture for use with `Marker`
+/// - Parameters:
+///   - iconID: Any ID, use this ID in `Marker.iconID`, multiple markers can use same ID
+///   - svgData: SVG source data
+///   - scale: Scale for image, if you create image from View screenshot - use scale of Screen
+///   - size: size in points for render SVG to custom size, use `.zero` for SVG internal size
+public func addImage(iconID: String, svgData: String, scale: CGFloat, size: CGSize = .zero) throws
+```
+Где:
+* _iconID_ (`String`): ID картинки, с помощью которого вы будете указывать ядру SDK какую именно картинку использовать для отображения оверлея.
+* _svgData_ (`String`): содержимое .svg файла
+* _scale_ (`CGFloat`): какой использовать масштаб для перевода векторной картинки в растровую. В большинстве случаев, когда сама .svg добыта из Figma или аналогичного ПО, подразумевается, что картинка должна быть всегда одинакового размера, независимо от размера экрана телефона. Для такого поведения следует указывать текущий масштаб экрана, доступный через `UIScreen.main.scale`.
+* _size_ (`CGSize`): какого размера (в поинтах, не в пикселях!) должна быть создана растровая картинка. Значение по умолчанию `.zero` подразумевает, что будет использован размер, указанный внутри самой .svg картинки.
+
+> Таким образом, меняя значения scale и size вы можете получить все возможные варианты отображения одной и той же картинки.
+
+Для добавления из .png следует использовать:
+```swift
+/// Add image to runtime texture for use with `Marker`
+/// - Parameters:
+///   - iconID: Any ID, use this ID in `Marker.iconID`, multiple markers can use same ID
+///   - image: Image data
+///   - scale: Scale for image, if you create image from View screenshot - use scale of Screen
+public func addImage(iconID: String, pngImageData: Data, scale: CGFloat) throws
+```
+Где:
+* _iconID_ (`String`): ID картинки, с помощью которого вы будете указывать ядру SDK какую именно картинку использовать для отображения оверлея.
+* _pngImageData_ (`Data`): содержимое .png файла
+* _scale_ (`CGFloat`): масштаб .png, выбранный при создании картинки, обычно 1x, 2x или 3x. Если указанный масштаб картинки не совпадает с масштабом экрана - ядро SDK произведет resize под нужный масштаб автоматически. 
+
+Для добавления из CGImage следует использовать:
+```swift
+/// Add image to runtime texture for use with `Marker`
+/// - Parameters:
+///   - iconID: Any ID, use this ID in `Marker.iconID`, multiple markers can use same ID
+///   - image: Image data
+///   - scale: Scale for image, if you create image from View screenshot - use scale of Screen
+public func addImage(iconID: String, image: CGImage, scale: CGFloat) throws
+```
+Где
+* _iconID_ (`String`): ID картинки, с помощью которого вы будете указывать ядру SDK какую именно картинку использовать для отображения оверлея.
+* _image_ (`CGImage`): bitmap картинки
+* _scale_ (`CGFloat`): масштаб bitmap. Если указанный масштаб картинки не совпадает с масштабом экрана - ядро SDK произведет resize под нужный масштаб автоматически. Если `CGImage` извлекается из `UIImage` - масштаб тоже можно извлечь из `UIImage.scale`, а если CGImage был создан через `draw` метод нативного UI элемента - используйте `scale` экрана, как и в случае с SVG
+
+### Создание маркера
+
+Для создания маркера следует использовать структуру `Marker`:
+```swift
+public struct Marker {
+    public let id: UInt32
+    public let coordinates: MapsNativeSDK.Coordinates
+    public let iconID: String
+    public let alignment: MapsNativeSDK.MarkerImageAlignment
+    public let zIndex: Int32
+ 
+    public init(id: UInt32, coordinates: MapsNativeSDK.Coordinates, iconID: String, alignment: MapsNativeSDK.MarkerImageAlignment = .center, zIndex: Int32 = 0)
+}
+```
+Где:
+* _id_ (`UInt32`): идентификатор маркера, с помощь которого вы сможете понимать, на какой маркер нажал пользователь в методе делегата `func mapView(_: MapView, didReceiveEvent event: MapEvent)` при получении события `.markerDidSelect`
+* _coordinates_ (`Coordinates`): GPS координаты точки, в которую необходимо закрепить маркер
+* _iconID_ (`String`): идентификатор картинки, добавленной в стиль в предыдущем пункте
+* _alignment_ (`MarkerImageAlignment`): параметры выравнивания картинки относительно GPS точки. Доступны как стандартные варианты всех углов и центра, так и смещение относительно заданного якоря:
+```swift
+let marker = Marker(
+    id: ...,
+    coordinates: ...,
+    iconID: ...,
+    alignment: .bottomRight.offset(x: 30, y: 20)
+)
+ 
+let another = Marker(
+    id: ...,
+    coordinates: ...,
+    iconID: ...,
+    alignment: MarkerImageAlignment(anchor: .center, offset: CGPoint(x: -10, y: -20))
+)
+```
+Значение по умолчанию: `.center` (без смещения)
+* _zIndex_ (`Int32`): По умолчанию 0, индекс глубины. С его помощью вы можете регулировать какой маркер окажется выше всех остальных при перекрытии на малых значениях зума.
+
+
+### Добавление маркера на карту
+Таким образом, создав необходимые экземпляры маркеров, вам необходимо вызвать метод `mapView.overlay.addMarker(_:)` для каждого из них.
+```swift
+/// Add marker
+///
+/// Markers use Metal functions and atlases.
+@MainActor final public func addMarker(_ marker: MapsNativeSDK.Marker)
+```
+```swift
+for marker in markers {
+    let marker = Marker(
+        id: UInt32(marker.id),
+        coordinates: Coordinates(lng: marker.lon, lat: marker.lat),
+        iconID: "base_marker"
+    )
+    mapView.overlay.addMarker(nativeMarker)
+}
+```
+> ВАЖНО: если необходимо добавить большое количество маркеров, то, с точки зрения их появления на карте, предпочтительнее будет сначала добавить маркеры и только после этого обновить стиль с картинкой для них, т.к. в таком случае на экране они все появятся одновременно. Иначе возможно визуальное наблюдение как они добавляются, в зависимости от количества и производительности, заряда батареи и нагрева телефона в момент времени.
