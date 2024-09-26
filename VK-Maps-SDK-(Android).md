@@ -209,3 +209,151 @@ class NetworkTimeoutParams(
 - **sourceLoadTimeoutSec (Long)**: таймаут в секундах для сетевого запроса загрузки данных, указанных в качестве источника в стиле (раздел стиля sources). По умолчанию: 30 секунд. 
 - **geoJsonLoadTimeoutSec (Long)**: таймаут в секундах для сетевого запроса загрузки данных для отрисовки карты в формате GeoJSON. По умолчанию: 30 секунд. 
 - **dataLoadTimeoutSec (Long)**: таймаут в секундах для сетевого запроса загрузки дополнительных данных (шрифты, иконки и т.п.) для отрисовки карты. По умолчанию: 30 секунд.
+
+# 5. Добавление карты на экран
+
+Чтобы добавить карту на экран с Legacy View, достаточно добавить MapView из пакета com.vk.maps на XML лэйаут, либо прямо в Kotlin код любым из стандартных способов.
+
+В данном примере будет рассмотрен вариант добавления MapView при помощи Compose. Разберем по шагам настройку SDK, конфигурирование и непосредственно добавление карты на экран
+
+Как было рассмотрено в [инструкции по подготовке к использованию SDK](#3-подготовка-к-использованию-sdk), выполним первоначальную конфигурацию SDK, например, в классе App нашего приложения:
+
+```kotlin
+class App : Application() {
+ 
+    override fun onCreate() {
+        super.onCreate()
+ 
+        MapsSdk.setup(
+            apiKey = BuildConfig.API_KEY,
+            cacheDir = File(cacheDir.path, "tile_cache"),
+            maxCacheSizeBytes = 100 * 1024 * 1024
+        )
+    }
+}
+```
+
+В данном примере мы дополнительно добавили тайловый кэш размером 100 мегабайт.
+
+**ВАЖНО**: После создания экземпляра **MapView** необходимо вызвать обязательный метод **applyConfig()** и передать туда объект начальной конфигурации карты **MapViewConfig**. Если **applyConfig()** не вызвать, приложение упадет!
+
+Пример стартовой конфигурации:
+
+```kotlin
+mapView.applyConfig(
+    MapViewConfig(
+        center = LatLon(
+            latitude = 59.94115,
+            longitude = 30.36192
+        ),
+        zoomLevel = 12.0,
+        cameraProjection = CameraProjection.Perspective(),
+        style = Style.Type.Predefined(predefined = Style.PredefinedStyle.Simple),
+        logoConfig = LogoConfig(
+            logoAlignment = LogoConfig.Alignment.BottomRight,
+            logoAdditionalPaddings = LogoConfig.AdditionalPaddings(
+                verticalDp = 0f,
+                horizontalDp = 0f
+            )
+        ),
+        selectFeatures = FeaturesSelectionMode.All,
+        markersOverlapMode = MarkersOverlapMode.Enabled
+    )
+)
+```
+
+В данном примере мы указали настройки конфигурации, которые будут рассмотрены в следующих статьях, например, координаты начального центра карты, ее зума, проекцию, стиль и так далее.
+
+Для добавления карты при использовании Jetpack Compose, MapView необходимо обернуть в AndroidView, например, вот так:
+
+```kotlin
+@Composable
+private fun MapUi(onMapViewCreated: (MapView) -> Unit) {
+    val context = LocalContext.current
+ 
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopStart) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = {
+                val mapView = MapView(context)
+                mapView.applyConfig(...)
+ 
+                mapView.eventsListener = { event ->
+                    when (event) {
+                        MapEvent.CurrentLocationButtonClicked -> {
+                            // ваша application-specific логика при нажатии на кнопку текущей позиции
+                        }
+ 
+                        else -> {
+                            // для упрощения другие события карты опущены
+                        }
+                    }
+                }
+ 
+                onMapViewCreated(mapView)
+                mapView
+            },
+            update = { mapView ->
+                // вы можете обновить здесь, что угодно, например, при получении текущей позиции пользователя,
+                // отправить ее в карту с помощью метода mapView.userPointerController.setCurrentLocation(...)
+            }
+        )
+    }
+}
+```
+
+В данном примере рассмотрена возможность подписаться на события карты, например, на событие при клике на кнопку текущей позиции пользователя, а так же способ прокинуть выше созданную MapView.
+
+При этом, чтобы использовать MapView вне блока factory, можно сделать так:
+
+```kotlin
+@Composable
+fun MapScreen() {
+    // вы можете использовать mapView после вызова onMapViewCreated
+    var mapView by remember { mutableStateOf<MapView?>(null) }
+ 
+    MapUi(onMapViewCreated = { mapView = it })
+}
+```
+
+При необходимости задать стиль при создании MapView можно сделать это так:
+
+```kotlin
+@Composable
+private fun MapUi(onMapViewCreated: (MapView) -> Unit) {
+    val coroutineScope = rememberCoroutineScope()
+ 
+    AndroidView(
+        modifier = Modifier.fillMaxSize(),
+        factory = {
+            val mapView = MapView(it)
+            mapView.applyConfig(...)
+ 
+            coroutineScope.launch {
+                try {
+                    Style.createWithPredefinedStyle(Style.PredefinedStyle.Main).use { style ->
+                        withContext(Dispatchers.Main) {
+                            mapView.setStyle(style)
+                        }
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+            onMapViewCreated(mapView)
+            mapView
+        },
+        update = {}
+    )
+}
+```
+
+Чтобы изменить уже имеющийся стиль, можно сделать, например, так:
+
+```kotlin
+mapView.getStyle()?.use { style ->
+    style.addDataSource(...)
+    style.addLayer(...)
+    mapView.setStyle(style)
+}
+```
