@@ -1,4 +1,4 @@
-Maps SDK позволяет добавить карту в ваше приложение.
+VKMapsSDK позволяет добавить карту в ваше мобильное приложение.
 
 - [iOS](https://github.com/maps-mailru/vk-maps-distribution/wiki/VK-Maps-SDK-(iOS))
 - [Android](https://github.com/maps-mailru/vk-maps-distribution/wiki/VK-Maps-SDK-(Android))
