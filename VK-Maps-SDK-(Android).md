@@ -1264,3 +1264,215 @@ fun zoomIn(step: Double, animationDurationMillis: Int = 100, reason: Any? = null
 - **animationDurationMillis: Int** - длительность анимации в миллисекундах, значение 0 - без анимации.
 - **reason: Any?** - возможность указать свою собственную причину изменения угла для обработки в слушателе eventsListener класса MapView. По умолчанию используется **Code**.
 
+Уменьшение зума:
+
+```kotlin
+/**
+ * Decrease the zoom level by a value
+ * Incorrect values will be ignored
+ * @param step value to decrease the zoom level
+ * @param animationDurationMillis animation time in seconds, zero or negative value equals no animation
+ * @param reason reason of camera moving
+ * */
+fun zoomOut(step: Double, animationDurationMillis: Int = 100, reason: Any? = null)
+```
+
+Где:
+
+- **step: Double** - шаг значения уменьшения.
+- **animationDurationMillis: Int** - длительность анимации в миллисекундах, значение 0 - без анимации.
+- **reason: Any? **- возможность указать свою собственную причину изменения угла для обработки в слушателе eventsListener класса MapView. По умолчанию используется **Code**.
+
+Вписать заданный прямоугольник по географическим координатам в экран:
+
+```kotlin
+/**
+ * Method for setting camera projection to fit rectangular area
+ * @param northEast [LatLon] coordinate of the north east rectangle corner
+ * @param southWest [LatLon] coordinate of the south west rectangle corner
+ * @param padding [MapInsets] additional paddings for map
+ * @param animationDurationMillis animation duration in milliseconds
+ * @param cameraMovingReason (optional) one of the [MapEvent.CameraMovingReason]
+ */
+fun fitBounds(
+    northEast: LatLon,
+    southWest: LatLon,
+    padding: MapInsets,
+    animationDurationMillis: Int,
+    cameraMovingReason: MapEvent.CameraMovingReason = MapEvent.CameraMovingReason.Code
+)
+```
+
+Где:
+
+- **northEast: LatLon** - географические координаты северо-восточного угла карты (правый верхний угол, если bearing равен нулю).
+- **southWest: LatLon** - географические координаты юго-западного угла карты (нижний левый угол, если bearing равен нулю).
+- **padding: MapInsets** - отступы по сторонам экрана для смещения центра камеры.
+- **animationDurationMillis: Int** - длительность анимации в миллисекундах, значение 0 - без анимации.
+- **cameraMovingReason: MapEvent.CameraMovingReason** - возможность указать свою собственную причину изменения угла для обработки в слушателе eventsListener класса MapView. По умолчанию используется **Code**.
+
+Установить отступы по сторонам экрана:
+
+```kotlin
+/**
+ * Set map paddings
+ * @param padding [MapInsets] - padding values
+ * @param animationDurationMillis animation duration in milliseconds
+ * @param cameraMovingReason (optional) one of the [MapEvent.CameraMovingReason]
+ */
+fun setPadding(
+    padding: MapInsets,
+    animationDurationMillis: Int,
+    cameraMovingReason: MapEvent.CameraMovingReason = MapEvent.CameraMovingReason.Code
+)
+```
+
+Где:
+
+- **padding: MapInsets** - отступы по сторонам экрана для смещения центра камеры.
+- **animationDurationMillis: Int** - длительность анимации в миллисекундах, значение 0 - без анимации.
+- **cameraMovingReason: MapEvent.CameraMovingReason** - возможность указать свою собственную причину изменения угла для обработки в слушателе eventsListener класса MapView. По умолчанию используется **Code**.
+
+Получить значение координат юго-западного и северо-восточного углов карты:
+
+```kotlin
+/**
+ * Get map bounds geographic coordinates of current viewport
+ * */
+val mapBounds: MapBounds
+```
+
+Получить георафические координаты центра карты:
+
+```kotlin
+/**
+ * Get map center geographic coordinate of current viewport
+ * */
+val centerCoordinates: LatLon
+```
+
+Рассчитать значение координат юго-западного и северо-восточного углов карты:
+
+```kotlin
+/**
+ * Get [MapBounds] from all possible camera options without affecting camera
+ */
+fun getBoundsFromCameraParams(cameraOptions: CameraOptions): MapBounds?
+```
+
+**CameraOptions** описан в начале данной статьи.
+
+**Примечание**: вызов аналогичен в своей логике вызову **flyTo**, но без фактического перемещения камеры.
+
+Рассчитать UI координаты по географическим координатам:
+
+```kotlin
+/**
+ * Get point on device screen by map location
+ * @param coordinates [LatLon] location on map
+ * @return [PointD] point on the screen
+ */
+fun viewPointByCoordinates(coordinates: LatLon): PointD?
+```
+
+Где:
+
+- **coordinates: LatLon **- географические координаты.
+- **Возвращаемое значение (PointD?)** - UI координаты, значение не будет доступно, если при создании **MapViewConfig** в свойстве **cameraProjection** было задано значение **Earth**, а запрашиваемые координаты находятся на "обратной" стороне планеты относительно текущего положения проекции.
+
+Рассчитать географические координаты по UI координатам:
+
+```kotlin
+/**
+ * Get coordinates by point on screen
+ * @param point [PointD] object which represents point on screen
+ * @return [LatLon] coordinates of desired point
+ */
+fun coordinatesByViewPoint(point: PointD): LatLon
+```
+
+Где:
+
+- **point: PointD** - UI координаты интересующей вас точки
+- **Возвращаемое значение (LatLon)** - географические координаты, значение может быть недоступно для точек, находящихся за пределами экрана, т.к. в некоторых случаях такой расчет приводит к делению на ноль.
+
+Рассчитать количество точек экрана в метре географической длины на заданном зуме:
+
+```kotlin
+/**
+ * Points to meters ratio
+ * Shows how many points of screen at one meter
+ * @param zoom required zoom level
+ * @param coordinates screen point coordinates
+ * */
+fun pointsPerMeter(zoom: Double, coordinates: LatLon): Double
+```
+
+Где:
+
+- **zoom: Double** - уровень зума для расчета.
+- **coordinates: LatLon** - географические координаты точки для расчета.
+- **Возвращаемое значение (Double)** - количество точек экрана.
+
+Рассчитать расстояния в метрах в географической точки относительно заданного уровня зума:
+
+```kotlin
+/**
+ * Meters to points ratio
+ * Shows how many meters at one point of screen
+ * @param zoom required zoom level
+ * @param coordinates screen point coordinates
+ * */
+fun metersPerPoint(zoom: Double, coordinates: LatLon): Double
+```
+
+Где:
+
+- **zoom: Double** - уровень зума для расчета.
+- **coordinates: LatLon** - географические координаты точки для расчета
+- **Возвращаемое значение (Double)** - расстояние в метрах.
+
+## 2. Управление инерцией
+
+Инерция движения камеры в зависимости от скорости жеста пользователя обычно улучшает пользовательский опыт, однако бывают сценарии, где необходимо либо уменьшить силу инерции, либо полностью ее отключить.
+
+SDK предоставляет возможность управлять инерцией сдвига (скролла), изменения масштаба (зума) и поворота.
+
+Инерция сдвига (скролла):
+
+```kotlin
+/**
+ * Deceleration rate of scroll inertia
+ */
+fun setScrollInertiaRate(decelerationRate: Double)
+```
+
+По умолчанию для инерции скролла предусмотрено значение **0.998**.
+
+**0.0** - выключение инерции.
+
+Инерция зума:
+
+```kotlin
+/**
+ * Deceleration rate of zoom inertia
+ */
+fun setZoomInertiaRate(zoomPerSecond: Double)
+```
+
+По умолчанию для инерции зума предусмотрено значение **10.0**.
+
+**0.0** - выключение инерции.
+
+Инерция поворота:
+
+```kotlin
+/**
+ * Deceleration rate of rotation inertia
+ */
+fun setRotationInertiaRate(degreesPerSecond: Double)
+```
+
+По умолчанию для инерции поворота предусмотрено значение **360.0**.
+
+**0.0** - выключение инерции.
