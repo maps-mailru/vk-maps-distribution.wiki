@@ -589,7 +589,7 @@ data class MapFeatureDetails(
 )
 ```
 
-- **refId (String)**: уникальный идентификатор данной точки интереса, с помощью которого можно получить дополнительную информацию через запрос к публичному  web api по адресу: [https://maps.vk.com/api/search?q=refId](https://maps.vk.com/api/search?q=refId.). Подробная информация доступна [отдельном разделе](https://confluence.vk.team/pages/viewpage.action?pageId=563178093).
+- **refId (String)**: уникальный идентификатор данной точки интереса, с помощью которого можно получить дополнительную информацию через запрос к публичному  web api по адресу: [https://maps.vk.com/api/search?q=refId](https://maps.vk.com/api/search?q=refId.). Подробная информация доступна [отдельном разделе](https://dev.vk.com/ru/vkmaps/search-and-geocoding/geocoding).
 - **isLongTap (Boolean)**: флаг длительного нажатия на точку интереса (POI)
 - **coordinates (EventCoordinates)**: координаты касания экрана пользователем, аналогичные описаным в пункте про MarkerTap
 
