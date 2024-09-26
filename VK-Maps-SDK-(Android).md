@@ -142,7 +142,7 @@ import com.vk.maps.corendk.logging.DefaultLogReceiver
 MapsSdk.setup(apiKey = YOUR_API_KEY)
 ```
 
-Задайте receiver и настройте желаемый уровень сообщений, используя метод **setLevel(...)**
+Задайте **receiver** и настройте желаемый уровень сообщений, используя метод **setLevel(...)**
 
 ```kotlin
 CoreNativeLogger.receiver = DefaultLogReceiver
@@ -169,3 +169,43 @@ object CustomLogReceiver : LogReceiver {
 ```
 
 # 4. Расширенные настройки
+
+Рассмотрим подробно все параметры, которые возможно указать при начальном конфигурировании SDK
+
+```kotlin
+fun setup(
+    baseUrl: String = BASE_URL,
+    apiKey: String,
+    cacheDir: File? = null,
+    maxCacheSizeBytes: Long = 0,
+    cacheFileTTL: Int = 0,
+    timeoutParams: NetworkTimeoutParams = NetworkTimeoutParams()
+)
+```
+
+- **baseURL (String)**: SDK может работать в закрытом контуре, в котором будет расположен собственный тайловый сервер.
+- **apiKey (String)**: процесс получения ключа описан в [инструкции](#1-получение-доступа)
+- **cacheDir (File)**: файл дискового кеша, если не задан - кеш не будет использован. Поддерживается предварительно наполненный кеш.
+- **maxCacheSizeBytes (Long)**: предельный размер кеша на диске в байтах, по умолчанию выключен
+- **cacheFileTTL (Int)**: время жизни файлов кеша в секундах, по умолчанию - бесконечно
+- **timeoutParams (NetworkTimeoutParams)**: параметры настройки таймаутов
+
+Рассмотрим параметры класса **NetworkTimeoutParams**
+
+```kotlin
+class NetworkTimeoutParams(
+    val tileReloadIntervalsSec: LongArray = longArrayOf(10, 20, 30, 50),
+    val styleLoadTimeoutSec: Long = 30,
+    val tileLoadTimeoutSec: Long = 30,
+    val sourceLoadTimeoutSec: Long = 30,
+    val geoJsonLoadTimeoutSec: Long = 30,
+    val dataLoadTimeoutSec: Long = 30
+)
+```
+
+- **tileReloadIntervalsSec (LongArray)**: количество раз и интервалы между попытками загрузить данные для отрисовки карты (тайлы) при отсутствии сетевого соединения.
+- **styleLoadTimeoutSec (Long)**: таймаут в секундах для сетевого запроса загрузки стиля карты. По умолчанию: 30 секунд. 
+- **tileLoadTimeoutSec (Long)**: таймаут в секундах для сетевого запроса загрузки данных для отрисовки карты (тайла). По умолчанию: 30 секунд. 
+- **sourceLoadTimeoutSec (Long)**: таймаут в секундах для сетевого запроса загрузки данных, указанных в качестве источника в стиле (раздел стиля sources). По умолчанию: 30 секунд. 
+- **geoJsonLoadTimeoutSec (Long)**: таймаут в секундах для сетевого запроса загрузки данных для отрисовки карты в формате GeoJSON. По умолчанию: 30 секунд. 
+- **dataLoadTimeoutSec (Long)**: таймаут в секундах для сетевого запроса загрузки дополнительных данных (шрифты, иконки и т.п.) для отрисовки карты. По умолчанию: 30 секунд.
