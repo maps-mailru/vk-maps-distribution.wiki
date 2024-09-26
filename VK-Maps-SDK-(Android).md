@@ -650,3 +650,174 @@ mapView.getStyle()?.use { style ->
 **CurrentLocationButtonClicked** - событие нажатия пользователем на кнопку текущего местоположения.
 
 # 7. Событие CameraMove
+
+```kotlin
+/**
+ * Camera movement event
+ * @param state - Current camera state
+ * @param reason - One of the [CameraMovingReason] objects which means the cause of movement event
+ * @param phase - Current movement phase [CameraMovingPhase]
+ */
+class CameraMove(
+    val state: CameraPosition,
+    val reason: CameraMovingReason,
+    val phase: CameraMovingPhase
+) : MapEvent()
+```
+
+## 1. state - текущее состояние камеры:
+
+```kotlin
+/**
+ * Particular camera position
+ * @param zoom - Current zoom level [0 - 20]
+ * @param bearing - Current camera bearing angle in degrees
+ * @param pitch - Current camera pitch angle in degrees
+ * @param center - Camera center point
+ * @param bounds - Map bounds geographic coordinates of current viewport
+ */
+data class CameraPosition(
+    val zoom: Double,
+    val bearing: Double,
+    val pitch: Double,
+    val center: LatLon,
+    val bounds: MapBounds
+)
+```
+
+Где:
+
+- **zoom (Double)**: текущий уровень зума (по умолчанию находится в диапазоне от 0.0 до 20.0).
+- **bearing (Double)**: текущий угол поворота карты относительно направления на север, в градусах.
+- **pitch (Double)**: текущий угол наклона карты (2.5D проекция), по умолчанию находится в диапазоне от 0.0 до 60.0 градусов.
+- **center (LatLon)**: географические координаты текущего центра карты, если карта отображается на весь экран - совпадает с центром экрана.
+- **bounds (MapBounds)**: географические координаты юго-западного и северо-восточного углов карты (нижний левый угол и правый верхний, если bearing равен нулю)
+
+```kotlin
+/**
+ * [MapBounds] represents rectangle with the specified corner's coordinates
+ * @param southWest - first corner
+ * @param northEast - second corner
+ *
+ * |------------------[northEast]
+ * |                            |
+ * |                            |
+ * [southWest]------------------|
+ */
+data class MapBounds(
+    val southWest: LatLon,
+    val northEast: LatLon
+)
+```
+
+## 2. reason - причина по которой произошло изменение состояния камеры (перерисовка кадра)
+
+```kotlin
+/**
+ * [CameraMovingReason] is the cause why camera started movement. It allows, for example, to get the difference
+ * between user interaction with map and API call [com.vk.maps.MapView.cameraController] flyTo
+ */
+sealed class CameraMovingReason {
+    /**
+     * Caused by some API call like flyTo
+     */
+    object Code : CameraMovingReason()
+ 
+    /**
+     * Reason for custom usage
+     */
+    class Custom(val any: Any) : CameraMovingReason()
+ 
+    /**
+     * Caused by logic related to follow user location mode
+     */
+    object FollowMode : CameraMovingReason()
+ 
+    /**
+     * Caused by user interaction with map
+     */
+    object Gesture : CameraMovingReason()
+ 
+    /**
+     * Caused by inertia after user's gesture
+     */
+    object Inertia : CameraMovingReason()
+ 
+    /**
+     * Caused by one of controls like [com.vk.maps.compass.CompassView], [com.vk.maps.zoom.ZoomView] etc.
+     */
+    class Control(val control: MapEvent.Control) : CameraMovingReason()
+}
+```
+
+Где:
+
+- **Code** - изменение состояния карты произошло без непосредственного участия пользователя, например вы вызвали метод `mapView.cameraController.flyTo(...)`
+- **Custom (any: Any)** - описанные выше причины не всегда позволяют разграничить все возможные пользовательские сценарии, вы можете указать свою собственную причину, будь то какой-то примитив, типа строки или числа, или же состояние какого-нибудь конечного автомата в вашей логике.
+- **FollowMode** - карта перешла или находится в режиме следования за позицией пользователя.
+- **Gesture** - пользователь взаимодействовал с картой жестами.
+- **Inertia** - пользователь прекратил взаимодействовать с картой напрямую, но его последний жест запустил механизм движения камеры по инерции.
+- **Control (element: MapsNativeSDK.MapEvent.Control)** - пользователь взаимодействовал с каким-то из штатных контролов карты, с указанием с каким именно. 
+
+```kotlin
+/**
+ * Represents a kind of control which triggered camera movement
+ */
+sealed class Control {
+    object ZoomButtons : Control()
+    object CurrentLocation : Control()
+    object ZoomArea : Control()
+    object Compass : Control()
+}
+```
+
+Где:
+
+- **ZoomButtons** - штатные кнопки +\- управления зумом.
+- **CurrentLocation** - штатная кнопка перемещения камеры к текущему местоположению пользователя.
+- **ZoomArea** - штатная невидимая полоска управления зумом.
+- **Compass** - штатный компас, нажатие на его разворачивает карту в положение север сверху.
+
+## 3. phase - этапы изменения состояния камеры
+
+```kotlin
+/**
+ * Camera movement phase
+ */
+enum class CameraMovingPhase(...) {
+    /**
+     * Animation began
+     */
+    Began(0),
+ 
+    /**
+     * Animation during execution
+     */
+    Changed(1),
+ 
+    /**
+     * One animation was finished
+     */
+    Ended(2),
+ 
+    /**
+     * Animation cancelled by gesture or other animation
+     */
+    Cancelled(3),
+ 
+    /**
+     * All animations were finished
+     */
+    Finished(4);
+}
+```
+
+Где:
+
+- **Began** - ядро SDK приняло команду на анимированное изменение камеры.
+- **Changed** - анимация находится в процессе выполнения.
+- **Ended** -  закончилась текущая анимация из цепочки (цепочка может быть в том числе только из одной анимации)
+- **Cancelled** - выполнение анимации было прервано либо пользователем, касанием экрана, либо вашим вызовом любого метода управления камерой в котором анимация была выключена.
+- **Finished** - цепочка анимаций завершилась.
+
+**ВАЖНО**: если вы перемещаете камеру кодом без указания параметров анимации или задаете нулевую длительность анимации - ядро SDK отправит только одно событие **CameraMove**, в котором phase всегда будет в состоянии **Ended**.
