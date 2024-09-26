@@ -357,3 +357,296 @@ mapView.getStyle()?.use { style ->
     mapView.setStyle(style)
 }
 ```
+
+# 6. Слушатели MapView
+
+MapView содержит следующие слушатели:
+
+```kotlin
+/**
+ * Listener for next mode. Returns given [MapMode] by default.
+ * Override this listener to redefine next map mode logic
+ */
+var nextModeListener: (nextMode: MapMode) -> MapMode = { nextMode -> nextMode }
+ 
+/**
+ * Listener mode updates. It's called when the current mode is updated
+ */
+var modeUpdateListener: (newMode: MapMode) -> Unit = {}
+ 
+/**
+ * Common listener for all map events
+ */
+var eventsListener: (MapEvent) -> Unit = {}
+    set(value) {
+        field = value
+        mapEventsListeners.eventsListener = eventsListener
+    }
+ 
+/**
+ * Common listener for all map errors
+ */
+var errorListener: (String) -> Unit = {}
+    set(value) {
+        field = value
+        mapEventsListeners.errorListener = errorListener
+    }
+```
+
+`var nextModeListener: (nextMode: MapMode) -> MapMode = { nextMode -> nextMode }` предназначен для управления логикой переключения режимов следования за позицией пользователя,
+которую необходимо передавать в карту (при необходимости отображения позиции пользователя в каждом конкретном случае) через метод `mapView.userPointerController.setCurrentLocation(...)`.
+
+Рассмотрим сами режимы следования:
+
+```kotlin
+/**
+ * This class represents a set of available modes for map in conjunction with compass control and current location button
+ */
+sealed class MapMode {
+    /**
+     * The [Free] mode allows you to freely move the map without being tied to the marker of the user's current position on the
+     */
+    object Free : MapMode()
+ 
+    /**
+     * The [FollowLocation] mode fixes the center of the Map (taking into setted paddings) on the user's marker.
+     */
+    object FollowLocation : MapMode()
+ 
+    /**
+     * The [FollowBearingAndLocation] additionally changes the rotation angle of the Map according to the direction of the user's
+     */
+    object FollowBearingAndLocation : MapMode()
+ 
+    /**
+     * Get the next one mode
+     * @return the next map mode after this one
+     */
+    fun next() = when (this) {
+        Free -> FollowLocation
+        FollowLocation -> FollowBearingAndLocation
+        FollowBearingAndLocation -> FollowLocation
+    }
+}
+```
+
+- Режим **Free** - карта не следует ни за позицией пользователя, ни за направлением по сторонам света.
+- Режим **FollowLocation** - карта следует за позицией пользователя, размещая указатель текущей позиции по центру экрана, если иное не задано параметрами смещения, но не следует за направлением пользователя по сторонам света.
+- Режим **FollowBearingAndLocation** - карта следует за позицией и направлением пользователя по сторонам света, автоматически смещаясь на нужное расстояние в зависимости от уровня зума, и поворачиваясь на нужный угол. Режим удобен для реализации навигационных сценариев.
+
+Как следствие, конкретно ваш пользовательский сценарий может не подразумевать наличие какого-то из режимов, например вам всегда нужен режим **Free**. Тогда вы можете переопределить **nextModeListener** и задать необходимую логику самостоятельно:
+
+```kotlin
+mapView.nextModeListener = { MapMode.Free }
+```
+
+Или наоборот всегда режим полного следования:
+
+```kotlin
+mapView.nextModeListener = { MapMode.FollowBearingAndLocation }
+```
+
+Или в особых случая нужно пропустить режим неполного следования:
+
+```kotlin
+mapView.nextModeListener = { nextMode ->
+    if (skipFollowMode) {
+        nextMode
+    } else {
+        if (nextMode == MapMode.FollowLocation) {
+            MapMode.FollowBearingAndLocation
+        } else {
+            MapMode.Free
+        }
+    }
+}
+```
+
+где skipFollowMode - любой флаг вашей логики, сообщающий о необходимости такого сценария.
+
+`var modeUpdateListener: (newMode: MapMode) -> Unit = {}` сообщает на какой режим переключилась карта в результате действий пользователя или вашей логики.
+
+`var eventsListener: (MapEvent) -> Unit = {}` предназначен для обратной связи с ядром SDK при работе с картой.
+
+**ВАЖНО**: Вызовы данного метода будут происходить на каждый кадр отрисовки карты, если на карте что-то изменилось, например карту сдвинул пользователь или вы вызвали метод `mapView.cameraController.flyTo(...)`. Вызовы производятся в UI потоке, поэтому не размещайте сколь-либо тяжелую логику в данном методе в потоке вызова.
+
+Рассмотрим возможные события:
+
+```kotlin
+/**
+ *  [MapEvent] represents each event on map, like taps, camera moves, camera zoom events etc. Set [MapView] eventsListener
+ *  to receive all map's events
+ */
+sealed class MapEvent {
+    /**
+     * Camera movement event
+     * @param state - Current camera state
+     * @param reason - One of the [CameraMovingReason] objects which means the cause of movement event
+     * @param phase - Current movement phase [CameraMovingPhase]
+     */
+    class CameraMove(
+        val state: CameraPosition,
+        val reason: CameraMovingReason,
+        val phase: CameraMovingPhase
+    ) : MapEvent()
+ 
+    /**
+     * Tap event for [Marker]
+     */
+    class MarkerTap(
+        val id: Int,
+        val coordinates: EventCoordinates
+    ) : MapEvent()
+ 
+    /**
+     * Tap event for [PlatformMarker]
+     */
+    class PlatformMarkerTap(val id: String) : MapEvent()
+ 
+    /**
+     * Tap event for [MapFeature]
+     */
+    class MapFeature(val details: MapFeatureDetails) : MapEvent()
+ 
+    /**
+     * Tap event for [GeoJSONFeature]
+     */
+    class GeoJSONFeature(val details: GeoJSONFeatureDetails) : MapEvent()
+ 
+    /**
+     * Map's tap event
+     */
+    class Tap(val coordinates: EventCoordinates) : MapEvent()
+ 
+    /**
+     * Map's long tap event
+     */
+    class LongTap(val coordinates: EventCoordinates) : MapEvent()
+ 
+    /**
+     * [MapShown] is triggered when map appears on screen
+     */
+    object MapShown : MapEvent()
+ 
+    /**
+     * [StyleSet] is triggered when map applied new style
+     */
+    object StyleSet : MapEvent()
+ 
+    /**
+     * [StyleUpdated] is triggered when map updated current style
+     */
+    object StyleUpdated : MapEvent()
+ 
+    /**
+     * [CurrentLocationButtonClicked] is triggered when user taps the current location button
+     */
+    object CurrentLocationButtonClicked : MapEvent()
+}
+```
+
+**CameraMove** - событие о перерисовке кадра. В виду значительного количества подробностей данного события его описание вынесено в отдельный [раздел](#7-событие-cameramove)
+
+**MarkerTap** - событие нажатия пользователем на маркер, добавленный через метод `mapView.overlayController.addMarker()`
+
+Событие содержит:
+
+- **id (Int)**: уникальный идентификатор маркера, который вы назначаете самостоятельно.
+- **coordinates (EventCoordinates)**: координаты касания экрана пользователем:
+
+```kotlin
+data class EventCoordinates(
+    val gpsCoordinates: LatLon,
+    val uiCoordinates: PointD
+)
+```
+
+**LatLon** и **PointD** в свою очередь представляют из себя:
+
+```kotlin
+data class LatLon(
+    val latitude: Double,
+    val longitude: Double
+)
+ 
+data class PointD(
+    val x: Double,
+    val y: Double
+)
+```
+
+**MapFeature** -  событие нажатия пользователем на точку интереса (POI), информация о которой содержится в тайлах.
+
+Событие содержит:
+
+- **details (MapFeatureDetails)**: 
+
+```kotlin
+data class MapFeatureDetails(
+    val refId: String,
+    val isLongTap: Boolean,
+    val coordinates: EventCoordinates
+)
+```
+
+- **refId (String)**: уникальный идентификатор данной точки интереса, с помощью которого можно получить дополнительную информацию через запрос к публичному  web api по адресу: [https://maps.vk.com/api/search?q=refId](https://maps.vk.com/api/search?q=refId.). Подробная информация доступна [отдельном разделе](https://confluence.vk.team/pages/viewpage.action?pageId=563178093).
+- **isLongTap (Boolean)**: флаг длительного нажатия на точку интереса (POI)
+- **coordinates (EventCoordinates)**: координаты касания экрана пользователем, аналогичные описаным в пункте про MarkerTap
+
+
+**GeoJSONFeature** - событие нажатия пользователем на добавленный вами источник данных в формате GeoJSON (линия, полилиния, полигон, мультиполигон) если при создании источника (MapDataSource) вы установили параметр **receiveTapEvents** в true.
+
+Событие содержит:
+
+- **details (GeoJSONFeatureDetails)**:
+
+```kotlin
+data class GeoJSONFeatureDetails(
+    val geoJsonSourceId: String,
+    val featureId: Long,
+    val isLongTap: Boolean,
+    val coordinates: EventCoordinates
+)
+```
+
+Где
+
+- **geoJsonSourceId (String)**: уникальный идентификатор источника (MapDataSource), который вы назначаете самостоятельно
+- **featureId (Long)**:  уникальный идентификатор составной части (FeatureCollection) источника, согласно спецификации GeoJSON (https://datatracker.ietf.org/doc/html/rfc7946#section-3.2)
+- **isLongTap (Boolean)**: флаг длительного нажатия на источник (MapDataSource)
+- **coordinates (EventCoordinates)**: координаты касания экрана пользователем, аналогичные описаным в пункте про **MarkerTap**
+
+**Tap** - событие одиночного нажатия пользователем на карту, если при этом пользователь не попал в маркер, точку интереса или добавленный вами источник.
+
+Событие содержит:
+
+- **coordinates (EventCoordinates)**: координаты касания экрана пользователем, аналогичные описаным в пункте про **MarkerTap**
+
+**LongTap** - событие длительного нажатия пользователем на карту, если при этом пользователь не попал в маркер, точку интереса или добавленный вами источник.
+
+Событие содержит:
+
+- **coordinates (EventCoordinates)**: координаты касания экрана пользователем, аналогичные описаным в пункте про MarkerTap
+
+**MapShown** - ядро SDK отравляет данное событие при первой отрисовке данных на карте. На данное событие можно ориентироваться например при нестабильной сети, чтобы показать пользователю полностью готовую карту, убрав размещенный поверх нее плейсхолдер.
+
+**StyleSet** - ядро SDK отправляет данное событие когда вы устанавливаете новый (с логической точки зрения) стиль посредством метода `mapView.setStyle(...)`
+
+**StyleUpdated** - ядро SDK отправляет данное событие когда вы изменяете текущий стиль карты, полученный из свойства `mapView.getStyle()` и применяете его изменения через `mapView.setStyle(...)`, пример:
+
+```kotlin
+mapView.getStyle()?.use { style ->
+    style.addImage(
+        key = iconId,
+        pixelRatio = Resources.getSystem().displayMetrics.density,
+        bitmap = bitmap
+    )
+    mapView.setStyle(style)
+}
+```
+
+**ВАЖНО**: Style как и многие другие сущности из SDK являются **AutoCloseable**, поэтому настоятельно рекомендуется работать с ними через `use {...}` для автоматической очистки ресурсов.
+
+**CurrentLocationButtonClicked** - событие нажатия пользователем на кнопку текущего местоположения.
+
+# 7. Событие CameraMove
