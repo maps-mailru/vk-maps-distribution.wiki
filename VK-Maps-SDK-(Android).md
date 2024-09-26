@@ -907,3 +907,360 @@ LogoConfig.AdditionalPaddings(verticalDp = 0f, horizontalDp = 0f)
 
 **ВАЖНО**: при использовании карты вы не должны перекрывать логотип собственными UI элементами, когда карта занимает больше 70% экрана. 
 
+# 9. Управление камерой
+
+Для управления камерой используется класс **CameraController**, доступ к которому осуществляется через **MapView**:
+
+```kotlin
+mapView.cameraController
+```
+
+## 1. Положение камеры
+
+Для изменения положения используйте метод **flyTo**:
+
+```kotlin
+/**
+ * Move camera to new position
+ * @param cameraOptions camera params
+ * @param animationOptions optional animation params
+ * @param cameraMovingReason reason of camera moving
+ * @param resetFollowingMode camera following mode reset
+ * @param callback completion
+ * */
+fun flyTo(
+    cameraOptions: CameraOptions,
+    animationOptions: AnimationOptions?,
+    cameraMovingReason: MapEvent.CameraMovingReason = MapEvent.CameraMovingReason.Code,
+    resetFollowingMode: Boolean = false,
+    callback: (MapEvent.MapCameraAnimationResult) -> Unit = {}
+)
+```
+
+**CameraOptions** представляет собой:
+
+```kotlin
+/**
+ * Class which describes properties of camera
+ * @param coordinates coordinates of center or anchor of camera.
+ * You can pass coordinates of camera center - [Coordinates.Center] (taking into account paddings)
+ * or coordinates of anchor - [Coordinates.Around], or not pass any data - [Coordinates.None].
+ * Anchor is the point around which will change bearing
+ * @param zoom zoom of the Map
+ * @param bearingDegrees bearing (rotation) of the map, measured in degrees counter-clockwise from north
+ * @param padding dimensions in dp applied on each side of the viewport for shifting the center point
+ * @param pitchDegrees angle of the Map's pitch
+ */
+data class CameraOptions(
+    val coordinates: Coordinates,
+    val zoom: Double? = null,
+    val bearingDegrees: Double? = null,
+    val padding: MapInsets? = null,
+    val pitchDegrees: Double? = null
+) {
+    sealed interface Coordinates {
+        object None : Coordinates
+        class Center(val latLon: LatLon) : Coordinates
+        class Around(val latLon: LatLon) : Coordinates
+    }
+}
+```
+
+Где:
+
+- `val coordinates: Coordinates` - координаты. Позволяют задать лететь к точке (Coordinates.Center) или относительно точки (Coordinates.Around)
+- `val zoom: Double?` - уровень зума (по умолчанию диапазон 0.0 ... 20.0)
+- `val bearingDegrees: Double?` - угол поворота камеры относительно направления на север (значение 0) в градусах
+- `val padding: MapInsets?` - отступы по сторонам экрана для смещения центра камеры
+- `val pitchDegrees: Double?` - угол наклона камеры в проекции 2.5D  в градусах (по умолчанию диапазон 0.0 ... 60.0) 
+
+**MapInsets** представляет собой:
+
+```kotlin
+/**
+ * Map insets in dp
+ */
+data class MapInsets(
+    val leftDp: Double = 0.0,
+    val topDp: Double = 0.0,
+    val rightDp: Double = 0.0,
+    val bottomDp: Double = 0.0
+)
+```
+
+**AnimationOptions** представляет собой:
+
+```kotlin
+/**
+ * Class which describes properties of animation
+ * @param easing kind of easing interpolation
+ * @param duration animation duration
+ * @param speed animation speed
+ */
+data class AnimationOptions(
+    val easing: Easing,
+    val duration: Duration? = null,
+    val speed: AnimationSpeed = AnimationSpeed.None
+) {
+    sealed interface Easing {
+        class FlyTo(val zooming: Zooming = Zooming.None) : Easing
+        object Linear : Easing
+        object EaseIn : Easing
+        object EaseOut : Easing
+        object EaseInOut : Easing
+    }
+ 
+    sealed interface Zooming {
+        object None : Zooming
+        class Curve(val value: Double) : Zooming
+        class Zoom(val value: Double) : Zooming
+    }
+ 
+    sealed class Duration(val millis: Int) {
+        class ExactMillis(millis: Int) : Duration(millis)
+        class MaxMillis(millis: Int) : Duration(millis)
+    }
+ 
+    sealed interface AnimationSpeed {
+        object None : AnimationSpeed
+        class Speed(val value: Double) : AnimationSpeed
+        class ScreenSpeed(val value: Double) : AnimationSpeed
+    }
+}
+```
+
+**Easing** представляет собой:
+
+```kotlin
+sealed interface Easing {
+    class FlyTo(val zooming: Zooming = Zooming.None) : Easing
+    object Linear : Easing
+    object EaseIn : Easing
+    object EaseOut : Easing
+    object EaseInOut : Easing
+}
+```
+
+**FlyTo** - анимация "колокола", имеет опциональный параметр zooming (подробный разбор доступен в научной [статье](https://www.win.tue.nl/~vanwijk/zoompan.pdf))
+
+**Linear** - линейная анимация
+
+**EaseIn** - плавное начало, резкое окончание анимации
+
+**EaseOut** - плавное окончание, резкое начало анимации
+
+**EaseInOut** - плавное начало, резкий переход к окончанию, плавное окончание анимации
+
+**Zooming** представляет собой:
+
+```kotlin
+sealed interface Zooming {
+    object None : Zooming
+    class Curve(val value: Double) : Zooming
+    class Zoom(val value: Double) : Zooming
+}
+```
+
+**Duration** представляет собой варианты длительности анимации:
+
+```kotlin
+sealed class Duration(val millis: Int) {
+    class ExactMillis(millis: Int) : Duration(millis)
+    class MaxMillis(millis: Int) : Duration(millis)
+}
+```
+
+**ExactMillis(millis: Int)** - строго заданная длительность анимации в секундах.
+
+**MaxMillis(millis: Int)** - автоматический расчет длительности, на основании расстояния между точками, ограниченный по верхней границе.
+
+Пояснение: визуальная скорость анимации будет сильно разниться, если задать линейную длительность, допустим, 2 секунды, при пролетах камеры расстояния эквивалентного 1 км и 1000 км, именно для сохранения визуальной скорости перемещения камеры и служит **MaxMillis(millis: Int)**. Ядро SDK самостоятельно рассчитает длительность, но для особо длинных перелетов (например, Москва - Владивосток) вы можете ограничить по верхней границы, допустим, 5 секунд. Таким образом, получится, что в 99% случаев скорость перемещения камеры будет одинаковой и только для особо далеких перелетов будет быстрее, чем обычно.
+
+**AnimationSpeed** представляет собой:
+
+```kotlin
+sealed interface AnimationSpeed {
+    object None : AnimationSpeed
+    class Speed(val value: Double) : AnimationSpeed
+    class ScreenSpeed(val value: Double) : AnimationSpeed
+}
+```
+
+Вернемся к методу **flyTo**:
+
+**cameraMovingReason: MapEvent.CameraMovingReason** описан в главе [7. Событие CameraMove](#7-событие-cameramove). Это причина, по которой произошло изменение состояния камеры (перерисовка кадра). По умолчанию в слушателе событий внутри MapView (eventsListener) на событие CameraMove,  свойство reason будет иметь значение Code. Посколько это не всегда удобно для создания пользовательских сценариев, тут, в вызове **flyTo** можно передать любой объект в качестве причины, в таком случае свойство reason события CameraMove уже будет иметь значение **Custom(val any: Any)**.
+
+**resetFollowingMode: Boolean** - должна ли карта перейти в режим Free при обработке данного вызова **flyTo**
+
+**callback: (MapEvent.MapCameraAnimationResult) -> Unit** - опциональный блок кода, который будет вызван с результатом выполнения вызова **flyTo**
+
+**MapCameraAnimationResult** представляет собой:
+
+```kotlin
+sealed interface MapCameraAnimationResult {
+    object Ended : MapCameraAnimationResult
+    object Cancelled : MapCameraAnimationResult
+}
+```
+
+Где:
+
+- **Ended** - камера перемещена в заданное положение.
+- **Canceled** - операция была отменена, либо касанием экрана пользователем во время анимации, либо другим вызовом flyTo без анимации.
+
+**Также доступны методы и свойства установки и запроса текущих значений по повороту, наклону и зуму.**
+
+Получение текущего угла поворота камеры:
+
+```kotlin
+/**
+ * Get current camera bearing angle in degrees
+ * */
+val bearingDegrees: Double
+```
+
+Установка угла поворота камеры:
+
+```kotlin
+/**
+ * Set camera bearing degrees
+ * @param degrees new bearing degrees
+ * @param animationDurationMillis animation time in milliseconds, zero or negative value equals no animation
+ * @param cameraMovingReason //TODO
+ *
+ * Attention!
+ * Bearing can not be changed during isNorthAlwaysUp is active
+ * */
+fun setBearing(
+    degrees: Double,
+    animationDurationMillis: Int,
+    cameraMovingReason: MapEvent.CameraMovingReason = MapEvent.CameraMovingReason.Code
+)
+```
+
+Где:
+
+- **degrees: Double** - значение угла поворота в градусах.
+- **animationDurationMillis: Int** - длительность анимации в миллисекундах, значение 0 - без анимации
+- **cameraMovingReason: MapEvent.CameraMovingReason** - возможность указать свою собственную причину изменения угла для обработки в слушателе eventsListener класса MapView. По умолчанию используется **Code**.
+
+Получение угла наклона камеры в проекции 2.5D:
+
+```kotlin
+/**
+ * Get current camera pitch angle in degrees
+ * */
+val pitchDegrees: Double
+```
+
+Установка угла наклона камеры в проекции 2.5D:
+
+```kotlin
+/**
+ * Set camera pitch degrees
+ * Default angle is zero
+ * Max angle is 60 degrees
+ * @param degrees new pitch degrees
+ * @param animationDurationMillis animation time in milliseconds, zero or negative value equals no animation
+ * @param cameraMovingReason //TODO
+ */
+fun setPitch(
+    degrees: Double,
+    animationDurationMillis: Int,
+    cameraMovingReason: MapEvent.CameraMovingReason = MapEvent.CameraMovingReason.Code
+)
+```
+
+Где:
+
+- **degrees: Double** - значение угла наклона в градусах.
+- **animationDurationMillis: Int** - длительность анимации в миллисекундах, значение 0 - без анимации
+- **cameraMovingReason: MapEvent.CameraMovingReason** - возможность указать свою собственную причину изменения угла для обработки в слушателе eventsListener класса MapView. По умолчанию используется **Code**.
+
+Получение текущего уровня зума:
+
+```kotlin
+/**
+ * Current zoom of camera
+ */
+val zoom: Double
+```
+
+Уровень зума, по умолчанию находится в диапазоне **0.0 ... 20.0**, значения диапазоне доступны в свойствах **mapView.minZoom и mapView.maxZoom**:
+
+```kotlin
+/**
+ * Current min zoom of camera
+ */
+val minZoom: Double?
+ 
+/**
+ * Current max zoom of camera
+ */
+val maxZoom: Double?
+```
+
+Установка уровня зума:
+
+```kotlin
+/**
+ * Set zoom level
+ * Can be between minZoom and maxZoom. Invalid values will be automatically corrected
+ * @param zoom zoom level
+ * @param anchor anchor point to zoom around
+ * @param animationDurationMillis animation time in milliseconds, zero or negative value equals no animation
+ * @param reason reason of camera moving
+ * */
+fun setZoom(
+    zoom: Double,
+    anchor: PointD? = null,
+    animationDurationMillis: Int = 100,
+    reason: Any? = null
+)
+```
+
+Где:
+
+- **zoom: Double** - новое значение зума в диапазоне 0.0 ... 20.0.
+- **anchor: PointD?** - якорь, точка экрана, которая после изменения зума окажется в центре карты.
+- **animationDurationMillis: Int** - длительность анимации в миллисекундах, значение 0 - без анимации.
+- **reason: Any?** - возможность указать свою собственную причину изменения угла для обработки в слушателе eventsListener класса MapView. По умолчанию используется **Code**.
+
+Установка собственного диапазона значений зума:
+
+```kotlin
+/**
+ * Set the allowed zoom bounds
+ * Incorrect values will be ignored
+ * @param minZoom min bound of zoom
+ * @param maxZoom max bound of zoom
+ * */
+fun setZoomRange(minZoom: Double?, maxZoom: Double?)
+```
+
+Где:
+
+- **minZoom: Double?** - значение нижней границы
+- **maxZoom: Double?** - значение верхней границы
+
+**ВАЖНО**: значение нижней границы должно быть меньше или равно значению верхней границы
+
+Увеличение зума:
+
+```kotlin
+/**
+ * Increase the zoom level by a value
+ * Incorrect values will be ignored
+ * @param step value to increase the zoom level
+ * @param animationDurationMillis animation time in seconds, zero or negative value equals no animation
+ * @param reason reason of camera moving
+ * */
+fun zoomIn(step: Double, animationDurationMillis: Int = 100, reason: Any? = null)
+```
+
+Где:
+
+- **step: Double** - шаг значения увеличения.
+- **animationDurationMillis: Int** - длительность анимации в миллисекундах, значение 0 - без анимации.
+- **reason: Any?** - возможность указать свою собственную причину изменения угла для обработки в слушателе eventsListener класса MapView. По умолчанию используется **Code**.
+
