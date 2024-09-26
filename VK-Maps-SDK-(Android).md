@@ -853,5 +853,57 @@ mapView.zoomButtonsVisible = false // скрыть
 
 По умолчанию кнопки зума отображаются.
 
+## 3. Кнопка текущей позиции
 
+<img width="302" alt="image" src="https://github.com/user-attachments/assets/49dca4a6-d9fb-412e-bce7-ea962429e0b2">
+
+Управление отображением кнопки текущей позиции:
+
+```kotlin
+mapView.currentLocationButtonVisible = true  // отобразить
+mapView.currentLocationButtonVisible = false // скрыть
+```
+
+По умолчанию кнопка текущей позиции отображаются.
+
+## 4. Полоска зума
+
+<img width="302" alt="image" src="https://github.com/user-attachments/assets/38209deb-a833-4815-b167-9de9f9c6e6f8">
+
+На данной иллюстрации область полоски зума специально выделена красным для понимания, где она и какого размера. В реальности она невидима.
+
+Управление включением полоски зума:
+
+```kotlin
+mapView.scrollToZoomAreaEnabled = true  // включить
+mapView.scrollToZoomAreaEnabled = false // выключить
+```
+
+По умолчанию полоска зума включена.
+
+Действия: слайд вверх  - уменьшение зума, слайд вниз - увеличение зума.
+
+## 5. Логотип
+
+|   |   |
+|---|---|
+| <img width="302" alt="image" src="https://github.com/user-attachments/assets/ed2e5b4b-3216-4ab6-ac00-d56af9ff901e"> | <img width="302" alt="image" src="https://github.com/user-attachments/assets/3de078bd-6e4a-4d7f-b993-c66b080859aa"> |
+| <img width="302" alt="image" src="https://github.com/user-attachments/assets/94a280c7-cb73-4fb8-ab3c-8617be3b5bbd"> | <img width="302" alt="image" src="https://github.com/user-attachments/assets/b37433e4-3965-44bb-bbd5-9b08c12a9b3f"> |
+
+Для логотипа доступны несколько настроек:
+
+```kotlin
+LogoConfig.Alignment.BottomRight // правый нижний угол, по умолчанию
+LogoConfig.Alignment.BottomLeft  // левый нижний угол
+LogoConfig.Alignment.TopLeft     // верхний левый угол
+LogoConfig.Alignment.TopRight    // верхний правый угол
+```
+
+Логотипу можно добавить дополнительные отступы от краев экрана
+
+```kotlin
+LogoConfig.AdditionalPaddings(verticalDp = 0f, horizontalDp = 0f)
+```
+
+**ВАЖНО**: при использовании карты вы не должны перекрывать логотип собственными UI элементами, когда карта занимает больше 70% экрана. 
 
