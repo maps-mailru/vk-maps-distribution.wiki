@@ -827,4 +827,4 @@ enum class CameraMovingPhase(...) {
 
 ## 1. Компас
 
-![Screenshot_20240726_103314](https://github.com/user-attachments/assets/2c15493a-c95a-4095-8851-3b3938062519 | width=100)
+![Screenshot_20240726_103314](https://github.com/user-attachments/assets/2c15493a-c95a-4095-8851-3b3938062519){: width="50%"}
