@@ -827,4 +827,31 @@ enum class CameraMovingPhase(...) {
 
 ## 1. Компас
 
-![Screenshot_20240726_103314](https://github.com/user-attachments/assets/2c15493a-c95a-4095-8851-3b3938062519)
+<img width="302" alt="image" src="https://github.com/user-attachments/assets/2c15493a-c95a-4095-8851-3b3938062519">
+
+Управление отображением компаса:
+
+```kotlin
+mapView.compassVisible = true  // отобразить
+mapView.compassVisible = false // скрыть
+```
+
+По умолчанию компас включен.
+
+Нажатие на компас разворачивает карту в положение север сверху.
+
+## 2. Кнопки зума
+
+<img width="302" alt="image" src="https://github.com/user-attachments/assets/28d47d2e-a7c0-4a74-88c1-89260dd3ffaf">
+
+Управление отображением кнопок зума:
+
+```kotlin
+mapView.zoomButtonsVisible = true  // отобразить
+mapView.zoomButtonsVisible = false // скрыть
+```
+
+По умолчанию кнопки зума отображаются.
+
+
+
