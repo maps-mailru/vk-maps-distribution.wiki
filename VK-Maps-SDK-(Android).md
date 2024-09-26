@@ -95,3 +95,77 @@ dependencies {
     implementation "com.vk.maps:maps-native-sdk:0.0.48"
 }
 ```
+
+# 3. Подготовка к использованию SDK
+
+Перед тем как карта сможет быть отображена необходимо произвести несколько действий.
+
+## 1. Обязательно.
+
+Необходимо сконфигурировать SDK.
+
+Это нужно делать один раз при запуске приложения или перед непосредственным использованием карты.
+
+Для этого импортируйте в нужном файле MapsSDK
+
+```kotlin
+import com.vk.maps.MapsSdk
+```
+
+и сделайте вызов
+
+```kotlin
+MapsSdk.setup(apiKey = YOUR_API_KEY)
+```
+
+указав **API_KEY**, полученный согласно [инструкции](#1-получение-доступа)
+
+**ВАЖНО**: повторный вызов метода setup не приведет к переконфигурированию SDK!
+
+Указанный выше пример является минимально необходимым, но не исчерпывающим все возможные настройки.
+Для получения подробных сведений изучите [страницу расширенных настроек](#4-расширенные-настройки)
+
+## 2. Опционально.
+
+Существует возможность получения отладочной информации от рендер движка.
+Для этого импортируйте следующие классы:
+
+```kotlin
+import com.vk.maps.corendk.logging.CoreNativeLogger
+import com.vk.maps.corendk.logging.LogLevel
+import com.vk.maps.corendk.logging.DefaultLogReceiver
+```
+
+Перед вызовом метода конфигурирования SDK
+
+```kotlin
+MapsSdk.setup(apiKey = YOUR_API_KEY)
+```
+
+Задайте receiver и настройте желаемый уровень сообщений, используя метод **setLevel(...)**
+
+```kotlin
+CoreNativeLogger.receiver = DefaultLogReceiver
+CoreNativeLogger.setLevel(LogLevel.Trace)
+```
+
+Вместо **DefaultLogReceiver** вы можете задать собственный receiver, создав класс, реализующий интерфейс **LogReceiver**: 
+
+```kotlin
+object CustomLogReceiver : LogReceiver {
+    private const val TAG = "YourTag"
+    override fun onLogMessage(level: LogLevel, message: String) {
+        when (level) {
+            LogLevel.Trace -> Log.v(TAG, message)
+            LogLevel.Debug -> Log.d(TAG, message)
+            LogLevel.Info -> Log.i(TAG, message)
+            LogLevel.Warn -> Log.w(TAG, message)
+            LogLevel.Err -> Log.e(TAG, message)
+            LogLevel.Critical -> Log.wtf(TAG, message)
+            LogLevel.Off -> return
+        }
+    }
+}
+```
+
+# 4. Расширенные настройки
