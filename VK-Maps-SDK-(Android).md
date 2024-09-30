@@ -1813,3 +1813,29 @@ mapView.setStyle(style)
 | Светло-серый (GrayLight) | Пустой (`val style =  Style.createEmpty()`) |
 | --- | --- |
 | <img width="302" alt="image" src="https://github.com/user-attachments/assets/31ad1992-9ef4-4f5d-94e9-1cdc1772d7eb"> | <img width="302" alt="image" src="https://github.com/user-attachments/assets/82e011cf-b7d9-4012-b3c0-903b73db7a6f"> |
+
+### Использование стилей при создании MapView
+
+При создании объекта **MapView** необходимо передать c помощью метода MapsSdk.setup конфигурацию типа **MapViewConfig**, в которой указывается, какой стиль будет использоваться для карты.
+
+### Получение текущего стиля карты
+
+Для получения текущего стиля карты существует метод getStyle. В том случае, если стиль еще не был загружен и применен, данный метод возвращает null:
+
+```kotlin
+// текущий стиль карты
+val currentStyle = mapView.getStyle()
+```
+
+**ВАЖНО**: Style как и многие другие сущности из SDK являются AutoCloseable, поэтому настоятельно рекомендуется работать с ними через `use {...}` для автоматической очистки ресурсов. Например:
+
+```kotlin
+mapView.getStyle()?.use { style ->
+    style.addImage(
+        key = iconId,
+        pixelRatio = Resources.getSystem().displayMetrics.density,
+        bitmap = bitmap
+    )
+    mapView.setStyle(style)
+}
+```
