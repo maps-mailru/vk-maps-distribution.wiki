@@ -1568,3 +1568,172 @@ fun setCurrentLocationBearing(
 - **bearingDegrees: Double?** - направление "взгляда" пользователя в градусах
 - **durationMillis: Int?** - длительность анимации смены предыдущего состояния позиции пользователя на новое
 
+# 11. Управление оверлеями
+
+За управление оверлеями отвечает класс **OverlayController**.
+
+**OverlayController** содержит **markerClickListener** для слушания событий кликов по маркерам:
+
+```kotlin
+/**
+ * Listener for marker clicks
+ */
+var markerClickListener: (controller: OverlayController, marker: Int) -> Unit
+```
+
+Где **marker: Int** - уникальный идентификатор маркера.
+
+Для добавления маркера на карту используется метод **addMarker**:
+
+```kotlin
+/**
+ * Add marker on map
+ * @param marker marker object
+ */
+@UiThread
+fun addMarker(marker: Marker)
+```
+
+**ВАЖНО**: Идентификатор маркера должен быть больше либо равен нулю, иначе будет выброшено исключение **InvalidParameterException("id is less than 0.")**
+
+
+Класс **Marker** представляет из себя:
+
+```kotlin
+/**
+ * Represents marker which can be added on map
+ */
+data class Marker(
+    val id: Int,
+    val latLon: LatLon,
+    val iconId: String,
+    val alignment: MarkerImageAlignment,
+    var zIndex: Int
+)
+```
+
+Где:
+
+- **id: Int** - уникальный идентификатор маркера
+- **latLon: LatLon** - координаты маркера
+- **iconId: String** - идентификатор иконки, которая будет использоваться маркером
+- **alignment: MarkerImageAlignment** - выравнивание маркера
+- **zIndex: Int** - положение маркера по оси Z
+
+Класс **MarkerImageAlignment** представляет из себя:
+
+```kotlin
+/**
+ * Marker image alignment
+ * @param anchor image anchor
+ * @param offsetDp image offset from left and top
+ */
+class MarkerImageAlignment(
+    val anchor: Anchor = Anchor.Center,
+    val offsetDp: PointF = PointF(x = 0f, y = 0f)
+) {
+    /**
+     * Marker image alignment Anchor king
+     */
+    sealed interface Anchor {
+        object Center : Anchor
+        object Top : Anchor
+        object Bottom : Anchor
+        object Right : Anchor
+        object Left : Anchor
+        object BottomLeft : Anchor
+        object BottomRight : Anchor
+        object TopLeft : Anchor
+        object TopRight : Anchor
+    }
+}
+```
+
+Где:
+
+- **anchor: Anchor** - выравнивание маркера. По умолчанию Anchor.Center
+- **offsetDp: PointF** - смещение маркера относительно осей X и Y
+
+**PointF** - это просто класс с двумя Float параметрами:
+
+```kotlin
+/**
+ * Represents point with x and y coordinated given in [Float] format
+ */
+data class PointF(
+    val x: Float,
+    val y: Float
+)
+```
+
+Чтобы добавить маркер на карту, нужно предварительно добавить значок для маркера в стиль. Сделать это можно, например, вот так:
+
+```kotlin
+val iconId = "someIconId"
+ 
+mapView.getStyle()?.use { style ->
+    style.addImage(
+        key = iconId,
+        pixelRatio = Resources.getSystem().displayMetrics.density,
+        bitmap = bitmap
+    )
+    mapView.setStyle(style)
+}
+```
+
+Здесь bitmap - это заранее подготовленный bitmap в качестве иконки.
+
+Теперь можно использовать iconId добавленной в стиль иконки для добавлении маркера на карту:
+
+```kotlin
+val markerId = 123
+ 
+addMarker(
+    Marker(
+        id = markerId,
+        latLon = LatLon(
+            latitude = Random.nextDouble(59.94015, 59.94215),
+            longitude = Random.nextDouble(30.36092, 30.36292)
+        ),
+        iconId = iconId,
+        alignment = MarkerImageAlignment(anchor = MarkerImageAlignment.Anchor.Center),
+        zIndex = 0
+    )
+)
+```
+
+Рассмотрим остальные методы для работы с оверлеями.
+
+Удаление маркера с карты:
+
+```kotlin
+/**
+ * Remove marker from map
+ * @param id Marker id to be removed
+ */
+@UiThread
+fun removeMarker(id: Int)
+```
+
+Где **id: Int** - это идентификатор маркера.
+
+При этом, если иконка больше не требуется для работы с другими маркерами, ее так же можно удалить из стиля:
+
+```kotlin
+mapView.getStyle()?.use { style ->
+    style.removeImage(key = iconId)
+    mapView.setStyle(style)
+}
+```
+
+Удаление всех маркеров с карты:
+
+```kotlin
+/**
+ * Remove all markers from map
+ */
+@UiThread
+fun removeAllMarkers()
+```
+
+**ВАЖНО**: если необходимо добавить большое количество маркеров, то, с точки зрения их появления на карте, предпочтительнее будет сначала добавить маркеры и только после этого обновить стиль с картинкой для них, т.к. в таком случае на экране они все появятся одновременно. 
