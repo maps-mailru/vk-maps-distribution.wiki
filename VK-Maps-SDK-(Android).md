@@ -1798,7 +1798,10 @@ mapView.setStyle(style)
 
 Внешний вид карты в зависимости от предустановленных стилей:
 
-| Основной светный (.main) | Основной темный (.dark) |
+| Основной светный (Simple) | Основной темный (Dark) |
 | --- | --- |
 | <img width="302" alt="image" src="https://github.com/user-attachments/assets/58532bc4-a321-4409-a7d7-047478533440"> | <img width="302" alt="image" src="https://github.com/user-attachments/assets/df1ee427-e77e-427b-8e25-fa9452098ede"> | 
 
+| Упрощенный светлый (Simple) | Упрощенный темный (SimpleDark) |
+| --- | --- |
+| <img width="302" alt="image" src="https://github.com/user-attachments/assets/107eb9dd-8c13-4ffd-9efe-366f62c7c33b"> | <img width="302" alt="image" src="https://github.com/user-attachments/assets/155e905d-0084-4a59-93d4-ab6f16b8dcb8"> | 
