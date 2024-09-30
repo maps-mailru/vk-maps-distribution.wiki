@@ -1476,3 +1476,95 @@ fun setRotationInertiaRate(degreesPerSecond: Double)
 По умолчанию для инерции поворота предусмотрено значение **360.0**.
 
 **0.0** - выключение инерции.
+
+# 10. Управление отображением текущей позиции пользователя
+
+Для управления отображением текущей позиции пользователя используется класс **UserPointerController**.
+
+Рассмотрим имеющиеся в классе поля:
+
+```kotlin
+/**
+ * Get user pointer current coordinates
+ */
+val coordinates: LatLon?
+ 
+/**
+ * Get user pointer current accuracy in meters
+ */
+val accuracyMeters: Double?
+ 
+/**
+ * Get user pointer current bearing angle in degrees
+ */
+val bearingDegrees: Double?
+ 
+/**
+ * Set user pointer visibility
+ */
+var visible: Boolean
+```
+
+- **val coordinates: LatLon?** - координаты пользователя
+- **val accuracyMeters: Double?** - точность в метрах
+- **val bearingDegrees: Double? **- направление "взгляда" пользователя в градусах
+- **var visible: Boolean** - получить или применить видимость индикатора пользователя
+
+Далее следуют два перегруженных метода - **setCurrentLocation**. Первый с указанием **bearingDegrees**:
+
+```kotlin
+/**
+ * Set new user pointer coordinates, bearing and accuracy
+ * @param coordinates Coordinates of user pointer on map. Pass coordinates as null to remove marker from map
+ * @param bearingDegrees Bearing degrees of user pointer Pass bearing as null to hide bearing indicator from user marker
+ * @param accuracyMeters Accuracy of user pointer in meters. Pass null to remove accuracy
+ * @param durationMillis Duration of user pointer moving animation in milliseconds. Pass null to disable animation
+ * */
+fun setCurrentLocation(
+    coordinates: LatLon?,
+    bearingDegrees: Double?,
+    accuracyMeters: Double?,
+    durationMillis: Int? = null
+)
+```
+
+Второй - без:
+
+```kotlin
+/**
+ * Set new user pointer coordinates and accuracy
+ * @param coordinates Coordinates of user pointer on map. Pass coordinates as null to remove marker from map
+ * @param accuracyMeters Accuracy of user pointer in meters. Pass null to remove accuracy
+ * @param durationMillis Duration of user pointer moving animation in milliseconds. Pass null to disable animation
+ * */
+fun setCurrentLocation(
+    coordinates: LatLon?,
+    accuracyMeters: Double?,
+    durationMillis: Int? = null
+)
+```
+
+Данные методы служат для указания текущей позиции пользователя на карте.
+
+- **coordinates: LatLon?** - координаты пользователя
+- **accuracyMeters: Double?** - точность в метрах
+- **bearingDegrees: Double?** - направление "взгляда" пользователя в градусах
+- **durationMillis: Int?** - длительность анимации смены предыдущего состояния позиции пользователя на новое
+
+Имеем так же метод **setCurrentLocationBearing**, который позволяет отдельно задать направление "взгляда" пользователя:
+
+```kotlin
+/**
+ * Set new user pointer bearing
+ * @param bearingDegrees Bearing degrees of user pointer. Pass bearing as null to hide bearing indicator from user marker
+ * @param durationMillis Duration of user pointer moving animation in milliseconds. Pass null to disable animation
+ * */
+fun setCurrentLocationBearing(
+    bearingDegrees: Double?,
+    durationMillis: Int? = null
+)
+```
+
+- **bearingDegrees: Double?** - направление "взгляда" пользователя в градусах
+- **durationMillis: Int?** - длительность анимации смены предыдущего состояния позиции пользователя на новое
+
