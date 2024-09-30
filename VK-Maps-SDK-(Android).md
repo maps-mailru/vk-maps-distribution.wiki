@@ -1839,3 +1839,341 @@ mapView.getStyle()?.use { style ->
     mapView.setStyle(style)
 }
 ```
+
+# 13. Управление стилями
+
+SDK предоставляет следующие API для управления стилями:
+
+## 1. Создание и добавление источников
+
+Работа с источником начинается с создания экземпляра класса **DataSource** c помощью одного из двух конструкторов:
+
+```kotlin
+constructor(id: String, type: Type, dataSourceJson: String, receiveTapEvents: Boolean) {
+    dataSourceBridge = DataSourceBridge(id, type.value, dataSourceJson, receiveTapEvents)
+}
+```
+
+Где:
+
+- **id: String** - уникальный идентификатор маркера
+- **type: DataSource.Type** - тип источника данных
+- **dataSourceJson: String** - GeoJSON в виде строки
+- **receiveTapEvents: Boolean** - флаг необходимости обработки тапов по геометрии переданного GeoJSON
+
+```kotlin
+constructor(id: String, encodedString: String, receiveTapEvents: Boolean) {
+    dataSourceBridge = DataSourceBridge(id, encodedString, receiveTapEvents)
+}
+```
+
+Где:
+
+- **id: String** - уникальный идентификатор маркера
+- **encodedString: String** - Строка в формате закодированной ломаной линии [Google](https://developers.google.com/maps/documentation/utilities/polylinealgorithm?hl=ru)
+- **receiveTapEvents: Boolean** - флаг необходимости обработки тапов по геометрии переданного GeoJSON
+
+**DataSource.Type** представляет собой:
+
+```kotlin
+/**
+ * DataSource type
+ */
+enum class Type(val value: Int) {
+    Vector(0), GeoJSON(2)
+}
+```
+
+Для добавления источника в стиль воспользуемся следующим методом:
+
+```kotlin
+/**
+ * Add datasource to style
+ * @param dataSource datasource to be added
+ * */
+fun addDataSource(dataSource: DataSource)
+```
+
+Добавим источник данных в стиль:
+
+```kotlin
+val dataSourceId = "your data source id here"
+ 
+DataSource(
+    id = dataSourceId,
+    type = DataSource.Type.Vector,
+    dataSourceJson = someDataSourceVector,
+    receiveTapEvents = false
+).use { dataSource ->
+    Style.createEmpty().use { style ->
+        style.addDataSource(dataSource)
+    }
+}
+```
+
+Сам по себе пустой источник данных, как на примере выше, не имеет особого смысла. Начиная с пункта 7 данной статьи будут разобраны способы добавления слоев в источники данных.
+
+## 2. Удаление источников
+
+Для удаления источника можно использовать один из следующих методов стиля.
+
+Удаление по источнику:
+
+```kotlin
+/**
+ * Remove datasource from style
+ * @param dataSource datasource to be removed
+ * */
+fun removeDataSource(dataSource: DataSource)
+```
+
+Удаление по id источника:
+
+```kotlin
+/**
+ * Remove datasource from style by id
+ * @param dataSourceId of datasource to be removed
+ * */
+fun removeDataSource(dataSourceId: String)
+```
+
+Например, получим текущий стиль карты и удалим оттуда источник по его id:
+
+```kotlin
+val dataSourceId = "your data source id here"
+ 
+mapView.getStyle()?.use { style ->
+    style.removeDataSource(dataSourceId)
+    mapView.setStyle(style)
+}
+```
+
+## 3. Обновление источников
+
+Мы можем обновить источник, например, следующим способом:
+
+```kotlin
+val dataSourceId = "your data source id here"
+ 
+mapView.getStyle()?.use { style ->
+    val dataSourceId = "your data source id here"
+    style.getDataSourceById(dataSourceId)?.let { dataSource ->
+        dataSource.setGeoJSON(geoJson)
+        dataSource.setEncodedPolyline(polyline)
+        mapView.setStyle(style)
+    }
+}
+```
+
+## 4. Получение списка всех источников
+
+Для получения списка всех источников в стиле есть поле **dataSources**:
+
+```kotlin
+/**
+ * Sources of style
+ * */
+val dataSources: List<DataSource>
+```
+
+При обращении к нему будут запрошены и получены все источники данных.
+
+## 5. Поиск источника по идентификатору
+
+Для поиска источика по идентификатору воспользуйтесь следующим методом:
+
+```kotlin
+/**
+ * Datasource with given ID
+ * @param id ID of desired source
+ * */
+fun getDataSourceById(id: String): DataSource?
+```
+
+## 6. Получение источника по индексу
+
+Для поиска источика по индексу воспользуйтесь следующим методом:
+
+```kotlin
+/**
+ * Datasource with given index in sources array
+ * @param index index of desired source
+ * */
+fun getDataSourceByIndex(index: Int): DataSource?
+```
+
+## 7. Добавление слоев
+
+Для добавления слоя воспользуйтесь следующим методом:
+
+```kotlin
+/**
+ * Add layer to style
+ * @param layer layer to be added
+ * */
+fun addLayer(layer: Layer)
+```
+
+## 8. Удаление слоев
+
+Удалить слой можно напрямую либо по его id:
+
+```kotlin
+/**
+ * Remove layer from style
+ * @param layer layer to be removed
+ * */
+fun removeLayer(layer: Layer)
+ 
+/**
+ * Remove layer from style by id
+ * @param layerId of layer to be removed
+ * */
+fun removeLayerById(layerId: String)
+```
+
+## 9. Скрытие слоев
+
+Для управления видимостью слоя воспользуйтесь свойством **isVisible** класса **Layer**:
+
+```kotlin
+/**
+ * Get Layer visibility
+ */
+var isVisible: Boolean
+```
+
+## 10. Получение списка всех слоев
+
+Для получения списка всех слоев стиля воспользуйтесь свойством **layers** у стиля:
+
+```kotlin
+/**
+ * Layers of style
+ * */
+val layers: List<Layer>
+```
+
+## 11. Поиск слоя по идентификатору
+
+Для поиска слоя по идентификатору воспользуйтесь следующим методом:
+
+```kotlin
+/**
+ * Layer with given ID
+ * @param id ID of desired layer
+ * */
+fun getLayerById(id: String): Layer?
+```
+
+## 12. Получение слоя по индексу
+
+Для получения слоя по индексу воспользуйтесь следующим методом:
+
+```kotlin
+/**
+ * Layer with given index in layers array
+ * @param index index of desired layer
+ * */
+fun getLayerByIndex(index: Int): Layer?
+```
+
+## 13. Вставка слоя перед другим слоем по индексу
+
+Для вставки слоя перед другим слоем по индексу воспользуйтесь следующим методом:
+
+```kotlin
+/**
+ * Add layer to style by given position
+ * @param layer layer to be added
+ * @param index position to add layer
+ * */
+fun insertLayer(layer: Layer, index: Int)
+```
+
+## 14. Вставка слоя перед другим слоем по идентификатору
+
+Для вставки слоя перед другим слоем по идентификатору воспользуйтесь следующим методом:
+
+```kotlin
+/**
+ * Add layer to style before given layer
+ * @param layer layer to be added
+ * @param layerId id of the layer before which to add layer
+ * */
+fun insertLayerBefore(layer: Layer, layerId: String)
+```
+
+## 15. Добавление атласа картинок
+
+Для добавления атласа картинок воспользуйтесь следующим методом:
+
+```kotlin
+fun setSprite(png: ByteArray, metadata: String, key: String)
+```
+
+Где:
+
+- **png: ByteArray** - байтовый массив картинки атласа
+- **metadata: String** - описание атласа в JSON формате с данными
+- **key: String** - идентификатор атласа
+
+Пример части metadata:
+
+```json
+{
+ ...,
+ "moscow": {
+    "height": 32,
+    "pixelRatio": 2,
+    "width": 64,
+    "x": 1338,
+    "y": 1130
+  },
+ ...
+}
+```
+
+## 16. Удаление атласа картинок
+
+Для удаления атласа картинок воспользуйтесь следующим методом:
+
+```kotlin
+fun removeSprite(key: String)
+```
+
+## 17. Добавление одиночных картинок
+
+Чтобы добавить картинку в стиль, нужно сначала подготовить bitmap этой картинки, например, так:
+
+```kotlin
+val bitmap = context.resources.assets.open("yourImage.png").use {
+    BitmapFactory.decodeStream(it)
+}
+```
+
+Далее добавим картинку в стиль:
+
+```kotlin
+val imageId = "yourImageId"
+ 
+mapView.getStyle()?.use { style ->
+    style.addImage(
+        key = imageId,
+        pixelRatio = Resources.getSystem().displayMetrics.density,
+        bitmap = bitmap
+    )
+    mapView.setStyle(style)
+}
+```
+
+## 18. Удаление одиночных картинок
+
+Удалить картинку из стиля можно так:
+
+```kotlin
+mapView.getStyle()?.use { style ->
+    style.removeImage(imageId)
+    mapView.setStyle(style)
+}
+```
