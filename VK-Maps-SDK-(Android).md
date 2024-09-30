@@ -1507,7 +1507,7 @@ var visible: Boolean
 
 - **val coordinates: LatLon?** - координаты пользователя
 - **val accuracyMeters: Double?** - точность в метрах
-- **val bearingDegrees: Double? **- направление "взгляда" пользователя в градусах
+- **val bearingDegrees: Double? ** - направление "взгляда" пользователя в градусах
 - **var visible: Boolean** - получить или применить видимость индикатора пользователя
 
 Далее следуют два перегруженных метода - **setCurrentLocation**. Первый с указанием **bearingDegrees**:
