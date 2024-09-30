@@ -1809,3 +1809,7 @@ mapView.setStyle(style)
 | Навигационный светлый (NavigationMain) | Навигационный темный (NavigationDark) |
 | --- | --- |
 | <img width="302" alt="image" src="https://github.com/user-attachments/assets/d8def097-20b8-4608-8811-b61e3a11d91a"> | <img width="302" alt="image" src="https://github.com/user-attachments/assets/4e67d70e-675f-4b15-9dd2-26b04298ce33"> | 
+
+| Светло-серый (GrayLight) | Пустой (`val style =  Style.createEmpty()`) |
+| --- | --- |
+| <img width="302" alt="image" src="https://github.com/user-attachments/assets/31ad1992-9ef4-4f5d-94e9-1cdc1772d7eb"> | <img width="302" alt="image" src="https://github.com/user-attachments/assets/82e011cf-b7d9-4012-b3c0-903b73db7a6f"> |
