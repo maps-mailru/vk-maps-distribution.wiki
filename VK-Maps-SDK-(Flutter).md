@@ -99,3 +99,43 @@ FlutterVKMaps.init(
 
 Указанный выше пример является минимально необходимым, но не исчерпывающим все возможные настройки.
 Для получения подробных сведений изучите следующий раздел.
+
+# 4. Расширенные настройки конфигурации SDK
+
+Рассмотрим подробно все параметры, которые возможно указать при начальном конфигурировании SDK
+
+```dart
+Configuration(
+    String apiKey,
+    String? baseURL,
+    LatLon? center,
+    double? zoom,
+    MapPredefinedStyle? predefinedStyle,
+    String? diskCachePath,
+    int? maxCacheSizeBytes,
+    int? fileTimeoutSec,
+    CameraMode? cameraMode,
+    FeaturesSelectionMode? selectFeatures,
+    String? locale,
+  );
+```
+
+- **apiKey (String)**: процесс получения ключа описан в [инструкции](#1-получение-доступа)
+- **baseURL (String)**: SDK может работать в закрытом контуре, в котором будет расположен собственный тайловый сервер.
+- **center (LatLon)**: географические координаты текущего центра карты, если карта отображается на весь экран - совпадает с центром экрана.
+
+```dart
+class LatLon {
+  late double latitude;
+  late double longitude;
+}
+```
+
+- **zoom (double)**: уровень зума (по умолчанию находится в диапазоне от 0.0 до 20.0).
+- **predefinedStyle (MapPredefinedStyle)**: стиль отображения карты.
+- **diskCachePath (String)**: файл дискового кеша, если не задан - кеш не будет использован. Поддерживается предварительно наполненный кеш.
+- **maxCacheSizeBytes (int)**: предельный размер кеша на диске в байтах, по умолчанию выключен
+- **fileTimeoutSec (int)**: время жизни файлов кеша в секундах, по умолчанию - бесконечно
+- **cameraMode (CameraMode)**: вид камеры
+- **selectFeatures (FeaturesSelectionMode)**: настраивает возможности взаимодействия с POI
+- **locale (String)**: локаль
