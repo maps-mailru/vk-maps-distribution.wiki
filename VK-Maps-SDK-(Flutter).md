@@ -237,3 +237,170 @@ class MapView {
 
 К базовой конфигурации была добавлена подписка на стрим событий карты MapEvent и их обработчик;
 Имеющиеся стримы событий, а также события будут рассмотрены далее.
+
+
+# 6. Стримы событий
+
+FlutterVKMaps содержит следующие стримы:
+
+```dart
+Stream<MapEvent> get events => _eventsStreamController.stream;
+Stream<MapError> get errors => _errorsStreamController.stream;
+Stream<MapMode> get mode => _mapModeStreamController.stream;
+```
+
+Рассмотрим каждый из них.
+
+## 1. `Stream<MapEvent> get events => FlutterVKMaps.listener.events;`
+
+Предназначен для обратной связи с ядром SDK при работе с картой, а именно получения событий.
+
+Рассмотрим возможное событие:
+
+```dart
+class MapEvent {
+  MapEvent({
+    required this.type,
+    this.cameraPosition,
+    this.cameraMovingReason,
+    this.cameraMovingPhase,
+    this.markerId,
+    this.coordinates,
+    this.refId,
+    this.geoJsonSourceId,
+    this.featureId,
+    this.isLongTap,
+  });
+ 
+  MapEventType type;
+  CameraPosition? cameraPosition;
+  CameraMovingReason? cameraMovingReason;
+  CameraMovingPhase? cameraMovingPhase;
+  int? markerId;
+  EventCoordinates? coordinates;
+  String? refId;
+  String? geoJsonSourceId;
+  int? featureId;
+  bool? isLongTap;
+}
+```
+
+Обязательным полем является type, в зависимости от значения которого и следует конструировать собственную логику.
+
+### Тип события может быть следующим:
+
+```dart
+enum MapEventType {
+   cameraDidMove,
+   markerDidSelect,
+   tap,
+   longTap,
+   mapDidShow,
+   styleDidSet,
+   styleDidUpdate,
+   mapFeatureDidSelect,
+   geoJsonFeatureDidSelect,
+   unknown,
+}
+```
+
+- **cameraDidMove** - событие о перерисовке кадра. В виду значительного количества подробностей данного события его описание вынесено в отдельный [раздел](https://confluence.vk.team/pages/viewpage.action?pageId=1276060230)
+
+- **markerDidSelect** - событие нажатия пользователем на маркер, добавленный через метод FlutterVKMaps.addMarker(Marker marker);
+
+- **tap** - событие одиночного нажатия пользователем на карту, если при этом пользователь не попал в маркер, точку интереса или добавленный вами источник
+
+- **longTap** - событие длительного нажатия пользователем на карту, если при этом пользователь не попал в маркер, точку интереса или добавленный вами источник
+
+- **mapDidShow** - ядро SDK отравляет данное событие при первой отрисовке данных на карте. На данное событие можно ориентироваться например при нестабильной сети, чтобы показать пользователю полностью готовую карту, убрав размещенный поверх нее плейсхолдер.
+
+- **styleDidSet** - ядро SDK отправляет данное событие когда вы устанавливаете новый (с логической точки зрения) стиль посредством метода `FlutterVKMaps.setStyle(String id);`
+
+- **styleDidUpdate** - ядро SDK отправляет данное событие когда вы изменяете текущий стиль карты, полученный из свойства `FlutterVKMaps.getCurrentStyleId()`, и применяете его изменения через `FlutterVKMaps.setStyle(String id)`, пример:
+
+```dart
+MapStyle get mapStyle => FlutterVKMaps.mapStyle;
+Future<void> addImageToStyle({
+    required String iconId,
+    required Uint8List imageData,
+    required double scale,
+  }) async {
+    final style = mapStyle;
+    final newStyleId = await FlutterVKMaps.getCurrentStyleId();
+ 
+    try {
+      await style.addImage(
+        styleId: newStyleId,
+        iconId: iconId,
+        imageData: imageData,
+        scale: scale,
+      );
+      await setStyle(newStyleId);
+    } catch (error) {
+      assert(false, "Failed to add image to style: $error");
+    }
+  }
+```
+
+- **mapFeatureDidSelect** - событие нажатия пользователем на точку интереса (POI), информация о которой содержится в тайлах.
+
+- **geoJsonFeatureDidSelect** - событие нажатия пользователем на добавленный вами источник данных в формате GeoJSON (линия, полилиния, полигон, мультиполигон), если при создании источника (`MapDataSource`, создаётся путём использования `FlutterVKMaps.mapStyle.addSource(...)`) вы установили параметр receiveTapEvents в true.
+
+- **unknown** - неизвестное событие.
+
+### Рассмотрим остальные поля из событий;
+
+- **cameraPosition**, **cameraMovingReason** и **cameraMovingPhase** описаны в следующем разделе.
+
+- **int? markerId** - уникальный идентификатор маркера, который вы назначаете самостоятельно.
+- **EventCoordinates? coordinates** - координаты касания экрана пользователем:
+
+```dart
+class EventCoordinates {
+  late LatLon geoCoordinates;
+  late ViewPoint uiCoordinates;
+}
+```
+
+**LatLon** и **ViewPoint**, в свою очередь, представляют из себя:
+
+```dart
+class LatLon {
+  late double latitude;
+  late double longitude;
+}
+ 
+class ViewPoint {
+  late double x;
+  late double y;
+}
+```
+
+- **String? refId **- уникальный идентификатор данной точки интереса, с помощью которого можно получить дополнительную информацию через запрос к публичному  web api по адресу: [https://maps.vk.com/api/search?q=refId](https://maps.vk.com/api/search?q=refId.). Подробная информация доступна [отдельном разделе](https://confluence.vk.team/pages/viewpage.action?pageId=563178093).
+
+- **String? geoJsonSourceId** - уникальный идентификатор источника (MapDataSource), который вы назначаете самостоятельно.
+
+- **int? featureId** - уникальный идентификатор составной части (FeatureCollection) источника, согласно спецификации [GeoJSON](https://datatracker.ietf.org/doc/html/rfc7946#section-3.2)
+
+- **bool? isLongTap** - флаг длительного нажатия на точку интереса (POI) или источник (MapDataSource)
+
+## `Stream<MapMode> get mode => FlutterVKMaps.listener.mode;`
+
+Предназначен для оповещения о том, на какой режим (MapMode) переключилась карта в результате действий пользователя или вашей логики.
+
+### Рассмотрим сами режимы следования:
+
+```dart
+enum MapMode {
+  free,
+  followLocation,
+  followBearingAndLocation,
+  unknown,
+}
+```
+
+- **free** — карта не следует ни за позицией пользователя, ни за направлением по сторонам света.
+- **followLocation** — карта следует за позицией пользователя, размещая указатель текущей позиции по центру экрана, если иное не задано параметрами смещения, но не следует за направлением пользователя по сторонам света.
+- **followBearingAndLocation** — карта следует за позицией и направлением пользователя по сторонам света, автоматически смещаясь на нужное расстояние в зависимости от уровня зума, и поворачиваясь на нужный угол. Режим удобен для реализации навигационных сценариев.
+- **unknown** - неизвестный режим.
+
