@@ -139,3 +139,101 @@ class LatLon {
 - **cameraMode (CameraMode)**: вид камеры
 - **selectFeatures (FeaturesSelectionMode)**: настраивает возможности взаимодействия с POI
 - **locale (String)**: локаль
+
+# 5. Добавление карты на экран
+
+Чтобы добавить карту на экран, достаточно передать экземпляр FlutterVkMapsView в качестве child, например так:
+
+```dart
+Expanded(
+    child: FlutterVkMapsView()
+),
+```
+
+Однако, для удобства использования прочих возможностей SDK, целесообразно создать собственный класс, в котором будет происходить реализация логики.
+
+Для наглядности, рассмотрим пример на основе пустого Flutter проекта.
+Изменим main.dart следующим образом:
+
+```dart
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:flutter_vk_maps/flutter_vk_maps.dart';
+ 
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await initMap();
+  runApp(MyApp());
+}
+ 
+Future<void> initMap() async => FlutterVKMaps.init(
+        configuration: Configuration(
+      apiKey:
+          'API_KEY',
+      zoom: 14.0,
+      center: LatLon(
+        latitude: 55.75372,
+        longitude: 37.61987,
+      ),
+      predefinedStyle: MapPredefinedStyle.simple,
+    ));
+ 
+class MyApp extends StatefulWidget {
+  MyApp({super.key});
+ 
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+ 
+class _MyAppState extends State<MyApp> {
+  final _map = MapView();
+  late StreamSubscription<MapEvent> _eventsSubscription;
+ 
+  @override
+  void initState() {
+    super.initState();
+    _eventsSubscription = _map.events.listen(_onEvent);
+  }
+ 
+  @override
+  void dispose() {
+    super.dispose();
+    _eventsSubscription.cancel();
+  }
+ 
+  void _onEvent(MapEvent event) {
+    switch (event.type) {
+      default:
+        debugPrint(
+          "didReceiveEvent ${event.type}, "
+          "reason ${event.cameraMovingReason?.type}",
+        );
+    }
+  }
+ 
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      home: Scaffold(
+        body: Center(
+            child: Column(
+          children: [
+            Expanded(child: _map.buildView(context)),
+          ],
+        )),
+      ),
+    );
+  }
+}
+ 
+class MapView {
+  MapView();
+  Stream<MapEvent> get events => FlutterVKMaps.listener.events;
+  Widget buildView(BuildContext context) => FlutterVkMapsView();
+}
+```
+
+В данном примере мы указали дополнительные настройки конфигурации карты: координаты начального центра, её зум и стиль. Они будут рассмотрены в других разделах.
+
+К базовой конфигурации была добавлена подписка на стрим событий карты MapEvent и их обработчик;
+Имеющиеся стримы событий, а также события будут рассмотрены далее.
