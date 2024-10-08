@@ -384,7 +384,7 @@ class ViewPoint {
 
 - **bool? isLongTap** - флаг длительного нажатия на точку интереса (POI) или источник (MapDataSource)
 
-## `Stream<MapMode> get mode => FlutterVKMaps.listener.mode;`
+## 2. `Stream<MapMode> get mode => FlutterVKMaps.listener.mode;`
 
 Предназначен для оповещения о том, на какой режим (MapMode) переключилась карта в результате действий пользователя или вашей логики.
 
@@ -412,7 +412,7 @@ enum MapMode {
 FlutterVKMaps.setNextModes(Map<MapMode, MapMode> modes)
 ```
 
-## `Stream<MapError> get errors => FlutterVKMaps.listener.errors;`
+## 3. `Stream<MapError> get errors => FlutterVKMaps.listener.errors;`
 
 Предназначен для получения сообщений об ошибках при работе SDK.
 
