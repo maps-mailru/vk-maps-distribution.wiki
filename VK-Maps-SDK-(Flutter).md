@@ -578,3 +578,140 @@ enum CameraMovingPhase {
 - **finished** — цепочка анимаций завершилась.
 - **unknown** — неизвестно.
 
+# 8. Настройка UI элементов карты
+
+## 1. Компас
+
+<img width="302" alt="image" src="https://github.com/user-attachments/assets/2c15493a-c95a-4095-8851-3b3938062519">
+
+Управление отображением компаса:
+
+```dart
+FlutterVKMaps.setShowsCompass(true); // включить
+FlutterVKMaps.setShowsCompass(false); // выключить
+```
+
+По умолчанию компас включен.
+
+Нажатие на компас разворачивает карту в положение север сверху.
+
+## 2. Кнопки зума
+
+<img width="302" alt="image" src="https://github.com/user-attachments/assets/28d47d2e-a7c0-4a74-88c1-89260dd3ffaf">
+
+Управление отображением кнопок зума:
+
+```dart
+FlutterVKMaps.setShowsZoomButtons(true); // включить
+FlutterVKMaps.setShowsZoomButtons(false); // выключить
+```
+
+По умолчанию кнопки зума отображаются.
+
+## 3. Кнопка текущей позиции
+
+<img width="302" alt="image" src="https://github.com/user-attachments/assets/49dca4a6-d9fb-412e-bce7-ea962429e0b2">
+
+Управление отображением кнопки текущей позиции:
+
+```dart
+FlutterVKMaps.setIsCurrentLocationButtonVisible(true); // включить
+FlutterVKMaps.setIsCurrentLocationButtonVisible(false); // выключить
+```
+
+По умолчанию кнопка текущей позиции отображаются.
+
+## 4. Полоска зума
+
+<img width="302" alt="image" src="https://github.com/user-attachments/assets/38209deb-a833-4815-b167-9de9f9c6e6f8">
+
+На данной иллюстрации область полоски зума специально выделена красным для понимания, где она и какого размера. В реальности она невидима.
+
+Управление включением полоски зума:
+
+```dart
+FlutterVKMaps.setIsZoomScrollAreaEnabled(true); // включить
+FlutterVKMaps.setIsZoomScrollAreaEnabled(false); // выключить
+```
+
+По умолчанию полоска зума включена.
+
+Действия: слайд вверх  - уменьшение зума, слайд вниз - увеличение зума.
+
+## 5. Логотип
+
+|   |   |
+|---|---|
+| <img width="302" alt="image" src="https://github.com/user-attachments/assets/ed2e5b4b-3216-4ab6-ac00-d56af9ff901e"> | <img width="302" alt="image" src="https://github.com/user-attachments/assets/3de078bd-6e4a-4d7f-b993-c66b080859aa"> |
+| <img width="302" alt="image" src="https://github.com/user-attachments/assets/94a280c7-cb73-4fb8-ab3c-8617be3b5bbd"> | <img width="302" alt="image" src="https://github.com/user-attachments/assets/b37433e4-3965-44bb-bbd5-9b08c12a9b3f"> |
+
+Для логотипа доступны несколько настроек: **alignment**, **insets** и **safeArea** (iOS);
+
+```dart
+class MapLogoConfiguration {
+  MapLogoConfiguration({
+    this.alignment,
+    this.insets,
+    this.ignoreSafeArea,
+  });
+ 
+  MapLogoAlignment? alignment;
+  EdgeInsets? insets;
+  bool? ignoreSafeArea;
+}
+```
+
+Передавать эти настройки следует при инициализации карты:
+
+```dart
+FlutterVKMaps.init(
+  configuration: Configuration(
+  <...>
+  mapLogoConfiguration: MapLogoConfiguration(
+    alignment: MapLogoAlignment.topRight,
+    insets: EdgeInsets(top: 25, left: 45, bottom: 90, right: 10),
+    ignoreSafeArea: true;
+  )
+  <...>)
+);
+```
+
+- **alignment** может принимать следующие значения:
+
+```dart
+MapLogoAlignment.bottomRight // правый нижний угол, по умолчанию
+MapLogoAlignment.bottomLeft // левый нижний угол
+MapLogoAlignment.topLeft // верхний левый угол
+MapLogoAlignment.topRight // верхний правый угол
+```
+
+- **insets** представляет собой следующий класс:
+
+```dart
+class EdgeInsets {
+  EdgeInsets({
+    required this.top,
+    required this.left,
+    required this.bottom,
+    required this.right,
+  });
+ 
+  double top;
+  double left;
+  double bottom;
+  double right;
+}
+```
+
+На платформе iOS это работает подобно нативым отступам.
+
+На платформе Android преобразуется в padding, путём получения среднего значения по осям x/y. (e.g. (top+bottom) / 2)
+
+На iOS логотип может игнорировать safeArea (по умолчанию учитывает)
+
+```dart
+ignoreSafeArea = true // игнорировать
+ignoreSafeArea = false // учитывать, по умолчанию
+```
+
+**ВАЖНО**: при использовании карты вы не должны перекрывать логотип собственными UI элементами, когда карта занимает больше 70% экрана. 
