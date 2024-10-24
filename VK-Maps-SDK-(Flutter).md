@@ -838,3 +838,124 @@ enum Control {
 } 
 ```
 
+Объект, аналогичный описанному в [7 разделе](#7-событие-cameradidmove).
+
+Передавать его требуется только в случае, когда вам необходимо указать **customReason**.
+
+Если вы попробуете вручную передать один из предопределённых CameraMovingReasonType:
+
+- В **FlutterVKMaps.listener.events** попадёт событие с типом custom
+- Если же не указывать CameraMovingReason вообще, то стандартная реализация передаст в **FlutterVKMaps.listener.events** событие с типом code. Такое же поведение реализовано для прочих возможностей управления камерой: дефолтное значение **CameraMovingReasonType == code**.
+
+**resetFollowingMode** – должна ли карта перейти в режим free при обработке данного вызова flyTo
+
+## Также доступны методы и свойства запроса и установки текущих значений по повороту, наклону и зуму.
+
+### Получение текущего угла поворота камеры
+
+```dart
+Future<double> FlutterVKMaps.getBearing();
+```
+Возвращает текущий угол поворота в градусах
+
+### Установка угла поворота камеры
+
+```dart
+Future<void> FlutterVKMaps.setBearing(
+  double degrees,
+  {double animationDuration = 0.1,
+ });
+```
+
+Где: 
+
+- **degrees** — значение угла в градусах
+- **animationDuration** — длительность анимации в секундах, значение 0 – без анимации
+
+### Получение угла наклона камеры в проекции 2.5D
+
+```dart
+Future<double> FlutterVKMaps.getPitch();
+```
+
+Возвращает текущий угол наклона камеры в градусах
+
+### Установка угла наклона камеры в проекции 2.5D
+
+```dart
+Future<void> FlutterVKMaps.setPitch(
+  double degrees,
+  {double animationDuration = 0.1,
+ });
+```
+
+Где: 
+
+- **degrees** — значение угла в градусах
+- **animationDuration** — длительность анимации в секундах, значение 0 – без анимации
+
+### Получение текущего уровня зума
+
+```dart
+Future<double> FlutterVKMaps.getZoom();
+```
+
+Возвращает текущий уровень зума, по умолчанию находится в диапазоне **0.0 ... 20.0**
+
+### Установка собственного диапазона значений зума
+
+```dart
+Future<void> FlutterVKMaps.setZoomRange({double? minZoom, double? maxZoom});
+```
+
+Где: 
+
+- **minZoom** — значение нижней границы
+- **maxZoom** — значение верхней границы
+
+**Важно**: значение нижней границы должно быть меньше или равно значению верхней границы
+
+### Установка уровня зума
+
+```dart
+Future<void> FlutterVKMaps.setZoom(
+  double zoom, {
+  ViewPoint? anchor,
+  double animationDuration = 0.1,
+});
+```
+
+Где: 
+
+- **zoom** — новое значение зума. Если передаваемое значение находится вне диапазона (по умолчанию – 0.0 ... 20.0 ), в **FlutterVKMaps.listener.errors** будет передана ошибка
+- **anchor** — якорь, точка экрана, которая после изменения зума окажется в центре карты
+- **animationDuration** — длительность анимации в секундах, значение 0 - без анимации
+
+### Увеличение зума
+
+```dart
+Future<void> FlutterVKMaps.zoomIn({
+  double step,
+  double animationDuration = 0.1,
+});
+```
+
+Где:
+ 
+- **step** — шаг значения увеличения
+- **animationDuration** — длительность анимации в секундах, значение 0 - без анимации
+
+### Уменьшение зума
+
+```dart
+Future<void> FlutterVKMaps.zoomOut(
+  double step, {
+  double animationDuration = 0.1,
+});
+```
+
+Где: 
+
+- **step** — шаг значения уменьшения
+- **animationDuration** — длительность анимации в секундах, значение 0 - без анимации
+
