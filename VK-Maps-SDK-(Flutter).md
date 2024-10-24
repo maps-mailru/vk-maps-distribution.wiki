@@ -959,3 +959,48 @@ Future<void> FlutterVKMaps.zoomOut(
 - **step** — шаг значения уменьшения
 - **animationDuration** — длительность анимации в секундах, значение 0 - без анимации
 
+### Вписать заданный прямоугольник по географическим координатам в экран
+
+```dart
+Future<void> FlutterVKMaps.fitBounds(
+  MapBounds bounds, {
+  EdgeInsets? padding,
+  double animationDuration = 0.1,
+});
+```
+
+Где: 
+
+- bounds — географические координаты юго-западного и северо-восточного углов карты (нижний левый угол и правый верхний, если bearing равен нулю)
+- padding — отступы по сторонам экрана для смещения центра камеры
+- animationDuration — длительность анимации в секундах, значение 0 - без анимации
+
+### Установить отступы по сторонам экрана
+
+```dart
+Future<void> FlutterVKMaps.setPadding(
+  EdgeInsets? padding, {
+  double animationDuration = 0.1,
+});
+```
+
+Где: 
+
+- **padding** — отступы по сторонам экрана для смещения центра камеры
+- **animationDuration** — длительность анимации в секундах, значение 0 - без анимации
+
+### Получить значение координат юго-западного и северо-восточного углов карты
+
+```dart
+Future<MapBounds> FlutterVKMaps.getMapBounds();
+```
+
+**MapBounds** — географические координаты юго-западного и северо-восточного углов карты (нижний левый угол и правый верхний, если bearing равен нулю).
+
+### Получить географические координаты центра карты
+
+```dart
+Future<LatLon> FlutterVKMaps.getCenterCoordinates();
+```
+
+**LatLon** — географические координаты центра карты
