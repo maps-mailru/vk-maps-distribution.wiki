@@ -715,3 +715,126 @@ ignoreSafeArea = false // учитывать, по умолчанию
 ```
 
 **ВАЖНО**: при использовании карты вы не должны перекрывать логотип собственными UI элементами, когда карта занимает больше 70% экрана. 
+
+
+# 9. Управление камерой
+
+## Положение камеры
+
+Для изменения положения используйте метод **flyTo**:
+
+```dart
+void flyTo({
+  required CameraCoordinates coordinates,
+  CameraOptions? camera,
+  AnimationOptions? animation,
+  CameraMovingReason? cameraMovingReason,
+  bool? resetFollowingMode,
+});
+```
+
+Где:
+
+
+### `CameraCoordinates`
+
+```dart
+  late CameraCoordinatesType type;
+  late LatLon coordinates;
+}
+
+enum CameraCoordinatesType {
+  center,
+  anchor,
+}
+```
+
+Позволяет задать полёт к точке или относительно точки
+
+### `CameraOptions`
+
+```dart
+class CameraOptions {
+  double? bearingDegrees;
+  double? zoom;
+  double? pitch;
+  EdgeInsets? padding;
+}
+```
+
+Где:
+
+- **bearingDegrees** — угол поворота камеры относительно направления на север (значение 0) в градусах
+- **zoom** — уровень зума (по умолчанию диапазон 0.0 ... 20.0)
+- **pitch** — угол наклона камеры в проекции 2.5D  в градусах (по умолчанию диапазон 0.0 ... 60.0)
+- **padding** — отступы по сторонам экрана для смещения центра камеры
+
+### `AnimationOptions`
+
+```dart
+class AnimationOptions {
+  late EasingType easing;
+  double? duration;
+  DurationType? durationType;
+  double? curve;
+}
+enum EasingType {
+  easeIn,
+  easeInOut,
+  easeOut,
+  flyTo,
+  linear,
+}
+enum DurationType {
+  linear,
+  max,
+}
+```
+
+Где:
+
+- easing (EasingType) — варианты анимации:
+    - easeIn — плавное начало, резкое окончание анимации
+    - easeInOut — плавное начало, резкий переход к окончанию, плавное окончание анимации
+    - easeOut — плавное окончание, резкое начало анимации
+
+- flyTo — анимация "колокола", можно передать в AnimationOptions опциональный параметр curve (подробный разбор доступен в научной [статье](https://www.win.tue.nl/~vanwijk/zoompan.pdf))
+    - linear — линейная анимация
+    - durationType — варианты длительности анимации:
+    - linear — строго заданная длительность анимации в секундах
+    - max — строго заданная длительность анимации в секундах
+
+Для применения данных вариантов анимации, следует также передать в AnimationOptions опциональный параметр duration.
+
+Пояснение: визуальная скорость анимации будет сильно разниться при использовании разных вариантов параметра durationType, но с одинаковым значением duration.
+
+Например, если задать линейную длительность 2 секунды, при пролетах камеры расстояния эквивалентного 1 км и 1000 км, именно для сохранения визуальной скорости перемещения камеры и требуется передать параметр duration, являющийся в данном случае "ограничением по времени сверху". Ядро SDK самостоятельно рассчитает длительность, но для особо длинных перелетов (например, Москва - Владивосток) вы можете ограничить по верхней границы, например, 5 секунд.
+
+Таким образом получится, что в 99% случаев скорость перемещения камеры будет одинаковой, и только для особо далёких перелетов будет быстрее, чем обычно.
+
+### **CameraMovingReason**
+
+```dart
+class CameraMovingReason {
+  late CameraMovingReasonType type;
+  Control? control;
+  Object? customReason;
+}
+enum CameraMovingReasonType {
+  gesture,
+  inertia,
+  followMode,
+  control,
+  code,
+  custom,
+  unknown,
+}
+enum Control {
+  zoomButtons,
+  currentLocation,
+  zoomArea,
+  compass,
+  unknown,
+} 
+```
+
